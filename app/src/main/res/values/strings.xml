@@ -61,6 +61,7 @@
     <string name="yuva_konum_izin_reddedildi">Konum izni verilmedi, koordinatlari elle girebilirsiniz.</string>
     <string name="yuva_konum_izin_kalici_reddedildi">Konum izni kalici olarak reddedildi. Ayarlar\'dan izin verebilir ya da koordinatlari elle girebilirsiniz.</string>
     <string name="yuva_konum_alinamadi">Konum alinamadi. GPS acik mi? Koordinatlari elle girebilirsiniz.</string>
+    <string name="yuva_buton_haritada_goster">Haritada Goster</string>
 
     <string-array name="durum_secenekleri">
         <item>Aktif</item>
@@ -91,4 +92,10 @@
     <string name="otel_panel_kamera_izni_kalici_reddedildi">Kamera izni kalici olarak reddedildi. Ayarlar\'dan izin verebilir ya da galeriden fotograf secebilirsiniz.</string>
     <string name="otel_panel_kamera_hata">Kamera acilamadi, lutfen galeriden fotograf secin.</string>
     <string name="otel_panel_hata_dosya_buyuk">Fotograf 10MB\'dan buyuk, lutfen daha dusuk cozunurlukte cekin.</string>
+
+    <!-- HaritaActivity -->
+    <string name="harita_baslik">Yuva Kayitlari Haritasi</string>
+    <string name="harita_bos_liste">Henuz haritada gosterilecek kayit yok.</string>
+    <string name="harita_not_yok">Not yok</string>
+    <string name="harita_ogesi_tarih_durum">Tarih: %1$s — Durum: %2$s</string>
 </resources>

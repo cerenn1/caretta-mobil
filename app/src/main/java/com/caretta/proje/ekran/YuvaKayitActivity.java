@@ -3,6 +3,7 @@ package com.caretta.proje.ekran;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.DatePickerDialog;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.os.Bundle;
@@ -75,6 +76,8 @@ public class YuvaKayitActivity extends TemelActivity {
     private ProgressBar progressBarKonum;
     private TextView tvKonumDurum;
 
+    private Button btnHaritadaGoster;
+
     private FusedLocationProviderClient konumIstemcisi;
     private CancellationTokenSource iptalTokenKaynagi;
     private final Handler zamanAsimiHandler = new Handler(Looper.getMainLooper());
@@ -123,6 +126,11 @@ public class YuvaKayitActivity extends TemelActivity {
         recyclerViewKayitlar.setAdapter(adapter);
 
         btnEkle.setOnClickListener(v -> kaydiEkleDene());
+
+        // Kayitlari harita uzerinde gormek icin HaritaActivity'yi acar - kendi ekrani
+        // kayitlari CarettaDepo uzerinden tekrar cektigi icin burada veri tasimaya gerek yok.
+        btnHaritadaGoster = findViewById(R.id.btnHaritadaGoster);
+        btnHaritadaGoster.setOnClickListener(v -> startActivity(new Intent(this, HaritaActivity.class)));
 
         kayitlariYukle();
     }

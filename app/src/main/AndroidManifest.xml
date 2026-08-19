@@ -55,6 +55,10 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".ekran.HaritaActivity"
+            android:exported="false" />
+
         <!-- Kamera uygulamasina ham file:// Uri VERILEMEZ (API 24+ FileUriExposedException
              firlatir). FileProvider, kendi cache dizinimizdeki fotograf dosyasi icin
              gecici, sadece kamera uygulamasina ozel bir content:// Uri uretir. -->

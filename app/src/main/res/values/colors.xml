@@ -6,4 +6,10 @@
     <!-- Hata / basari mesajlari icin -->
     <color name="hata_kirmizi">#D32F2F</color>
     <color name="basari_yesil">#388E3C</color>
+
+    <!-- HaritaActivity - yuva kaydi durumuna gore isaretci (marker) renkleri.
+         Ucu de birbirinden BELIRGIN sekilde farkli olsun diye secildi. -->
+    <color name="marker_aktif_yesil">#388E3C</color>
+    <color name="marker_risk_kirmizi">#D32F2F</color>
+    <color name="marker_cikis_mavi">#1976D2</color>
 </resources>

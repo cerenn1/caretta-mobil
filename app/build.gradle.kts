@@ -64,4 +64,8 @@ dependencies {
 
     // Yuva kaydi ekraninda "Konumumu Al" butonu icin (FusedLocationProviderClient)
     implementation(libs.play.services.location)
+
+    // Harita ekraninda yuva kayitlarini gostermek icin (API anahtari GEREKTIRMEZ,
+    // OpenStreetMap tile'lari kullanir).
+    implementation(libs.osmdroid.android)
 }
