@@ -91,11 +91,28 @@
             android:gravity="center"
             android:text="@string/otel_panel_secili_foto_yok" />
 
-        <Button
-            android:id="@+id/btnFotoSec"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/otel_panel_foto_sec" />
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnFotoSec"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="@string/otel_panel_foto_sec" />
+
+            <Button
+                android:id="@+id/btnFotoCek"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="@string/otel_panel_foto_cek" />
+
+        </LinearLayout>
 
         <Button
             android:id="@+id/btnYukle"

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Kamerayla cekilen kapanis kaniti fotografi SADECE uygulamanin kendi cache
+    dizinindeki "kanitlar/" klasorune yazilir - paylasilan galeriye DEGIL. Bu sayede
+    hicbir depolama izni gerekmez ve fotograf baska uygulamalara acilmaz.
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="kapanis_kanitlari" path="kanitlar/" />
+</paths>

@@ -77,12 +77,18 @@
     <string name="otel_panel_uyum_orani_bos">—</string>
     <string name="otel_panel_uyum_detay">Son %1$d gunde %2$d gun kanit yuklendi</string>
     <string name="otel_panel_foto_sec">Fotograf Sec</string>
+    <string name="otel_panel_foto_cek">Fotograf Cek</string>
     <string name="otel_panel_yukle">Yukle</string>
     <string name="otel_panel_secili_foto_yok">Henuz fotograf secilmedi</string>
     <string name="otel_panel_foto_secildi">Fotograf secildi.</string>
+    <string name="otel_panel_foto_cekildi">Fotograf cekildi.</string>
     <string name="otel_panel_hata_mime">Sadece JPG veya PNG secebilirsiniz.</string>
     <string name="otel_panel_hata_foto_secilmedi">Lutfen once bir fotograf secin.</string>
     <string name="otel_panel_basarili">Kapanis kaniti basariyla yuklendi.</string>
     <string name="otel_panel_onizleme_aciklama">Secilen fotografin onizlemesi</string>
     <string name="otel_panel_hata_otel_yok">Hesabiniza bagli bir otel bulunamadi.</string>
+    <string name="otel_panel_kamera_izni_reddedildi">Kamera izni verilmedi, galeriden fotograf secebilirsiniz.</string>
+    <string name="otel_panel_kamera_izni_kalici_reddedildi">Kamera izni kalici olarak reddedildi. Ayarlar\'dan izin verebilir ya da galeriden fotograf secebilirsiniz.</string>
+    <string name="otel_panel_kamera_hata">Kamera acilamadi, lutfen galeriden fotograf secin.</string>
+    <string name="otel_panel_hata_dosya_buyuk">Fotograf 10MB\'dan buyuk, lutfen daha dusuk cozunurlukte cekin.</string>
 </resources>

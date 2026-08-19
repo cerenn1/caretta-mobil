@@ -1,7 +1,11 @@
 package com.caretta.proje.ekran;
 
+import android.Manifest;
 import android.content.ContentResolver;
+import android.content.pm.PackageManager;
+import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -12,7 +16,12 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.Locale;
 
 import com.caretta.proje.R;
@@ -22,10 +31,18 @@ import com.caretta.proje.veri.model.UyumOraniCevap;
 
 /**
  * Otel calisaninin gunluk kapanis kaniti fotografi yukledigi ve otelinin guncel
- * uyum oranini gordugu panel. Fotograf secimi icin modern PickVisualMedia sistem
- * secicisi kullanilir - bu sayede READ_MEDIA_IMAGES gibi runtime izin GEREKMEZ.
+ * uyum oranini gordugu panel. Fotograf ya sistemin modern PickVisualMedia secicisiyle
+ * (READ_MEDIA_IMAGES gibi runtime izin GEREKMEZ) galeriden secilir, ya da dogrudan
+ * kamerayla cekilir (CAMERA runtime izni istenir, reddedilirse cokme olmadan
+ * galeriden secim yolu calismaya devam eder). Iki yol da ayni yukleme akisini kullanir.
  */
 public class OtelPanelActivity extends TemelActivity {
+
+    // Backend 10MB ustunu reddediyor - istek atmadan ONCE burada kontrol edilir.
+    private static final long MAKS_DOSYA_BOYUTU_BAYT = 10L * 1024 * 1024;
+
+    private static final String DURUM_SECILI_FOTO_URI = "secili_foto_uri";
+    private static final String DURUM_AKTIF_KAMERA_DOSYA_YOLU = "aktif_kamera_dosya_yolu";
 
     private TextView tvUyumOrani;
     private ProgressBar progressBarOran;
@@ -36,6 +53,7 @@ public class OtelPanelActivity extends TemelActivity {
     private ImageView ivOnizleme;
     private TextView tvFotoDurum;
     private Button btnFotoSec;
+    private Button btnFotoCek;
     private Button btnYukle;
     private ProgressBar progressBarYukleniyor;
     private TextView tvYuklemeSonucu;
@@ -43,8 +61,24 @@ public class OtelPanelActivity extends TemelActivity {
     private Long otelId;
     private Uri seciliFotografUri;
 
+    // Kamerayla cekilip henuz yuklenmemis/silinmemis gecici dosya (FileProvider'in
+    // isaret ettigi gercek dosya) - yuklendiginde ya da baska bir secimle degistirildiginde
+    // cache'te birikmesin diye silinir. Galeriden secim yapildiysa bu alan null'dur.
+    private File aktifKameraGeciciDosyasi;
+
+    // Kamera Intent'i baslatilirken olusturulan, sonuc (basarili/iptal) donene kadar
+    // "beklemede" olan dosya/Uri. Sonuc gelince ya aktif secime doner ya da silinir.
+    private File beklenenCekimDosyasi;
+    private Uri beklenenCekimUri;
+
     private final ActivityResultLauncher<PickVisualMediaRequest> fotoSeciciLauncher =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::fotografSecildi);
+
+    private final ActivityResultLauncher<Uri> cekimLauncher =
+            registerForActivityResult(new ActivityResultContracts.TakePicture(), this::fotografCekildi);
+
+    private final ActivityResultLauncher<String> kameraIzniLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::kameraIzinSonucuGeldi);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,12 +94,35 @@ public class OtelPanelActivity extends TemelActivity {
         ivOnizleme = findViewById(R.id.ivOnizleme);
         tvFotoDurum = findViewById(R.id.tvFotoDurum);
         btnFotoSec = findViewById(R.id.btnFotoSec);
+        btnFotoCek = findViewById(R.id.btnFotoCek);
         btnYukle = findViewById(R.id.btnYukle);
         progressBarYukleniyor = findViewById(R.id.progressBarYukleniyor);
         tvYuklemeSonucu = findViewById(R.id.tvYuklemeSonucu);
 
         btnFotoSec.setOnClickListener(v -> fotoSeciciyiAc());
+        btnFotoCek.setOnClickListener(v -> fotoCekmeyiBaslat());
         btnYukle.setOnClickListener(v -> kanitiYukleDene());
+
+        // Cihazda kamera yoksa (ornegin bazi tabletler/emulator profilleri) buton
+        // gizlenir - tiklaninca cokecek bir kamera Intent'i asla baslatilmaz.
+        boolean kameraVar = getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
+        if (!kameraVar) {
+            btnFotoCek.setVisibility(View.GONE);
+        }
+
+        if (savedInstanceState != null) {
+            seciliFotografUri = uriKurtar(savedInstanceState, DURUM_SECILI_FOTO_URI);
+            String kameraDosyaYolu = savedInstanceState.getString(DURUM_AKTIF_KAMERA_DOSYA_YOLU);
+            if (kameraDosyaYolu != null) {
+                aktifKameraGeciciDosyasi = new File(kameraDosyaYolu);
+            }
+            if (seciliFotografUri != null) {
+                ivOnizleme.setImageURI(seciliFotografUri);
+                ivOnizleme.setVisibility(View.VISIBLE);
+                btnYukle.setEnabled(true);
+                tvFotoDurum.setText(R.string.otel_panel_foto_secildi);
+            }
+        }
 
         // Otel id'si HER ZAMAN kullanicinin kendi hesabina bagli olandan alinir -
         // baska bir otel id'si asla gonderilmez (backend zaten 403 doner ama
@@ -77,10 +134,35 @@ public class OtelPanelActivity extends TemelActivity {
             tvUyumHata.setText(R.string.otel_panel_hata_otel_yok);
             tvUyumHata.setVisibility(View.VISIBLE);
             btnFotoSec.setEnabled(false);
+            btnFotoCek.setEnabled(false);
             return;
         }
 
         uyumOraniniYukle();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (seciliFotografUri != null) {
+            outState.putParcelable(DURUM_SECILI_FOTO_URI, seciliFotografUri);
+        }
+        if (aktifKameraGeciciDosyasi != null) {
+            outState.putString(DURUM_AKTIF_KAMERA_DOSYA_YOLU, aktifKameraGeciciDosyasi.getAbsolutePath());
+        }
+    }
+
+    /**
+     * Bundle.getParcelable(String) API 33'ten itibaren deprecated - yerine tip belirten
+     * overload geldi. minSdk 24 oldugu icin SDK surumune gore dallaniyoruz, tek satirlik
+     * deprecated cagriyi da @SuppressWarnings ile daraltiyoruz.
+     */
+    @SuppressWarnings("deprecation")
+    private static Uri uriKurtar(Bundle bundle, String anahtar) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            return bundle.getParcelable(anahtar, Uri.class);
+        }
+        return bundle.getParcelable(anahtar);
     }
 
     private void fotoSeciciyiAc() {
@@ -95,6 +177,10 @@ public class OtelPanelActivity extends TemelActivity {
             // Kullanici sistem seciciden hicbir sey secmeden geri dondu - yapilacak bir sey yok.
             return;
         }
+
+        // Galeriden yeni bir secim yapildi - daha once kamerayla cekilip henuz
+        // yuklenmemis bir gecici dosya varsa artik kullanilmayacak, silinir.
+        kameraGeciciDosyasiniTemizle();
 
         // Backend sadece image/jpeg ve image/png kabul ediyor - istek atmadan ONCE
         // burada kontrol edip kullaniciyi uyariyoruz.
@@ -114,6 +200,103 @@ public class OtelPanelActivity extends TemelActivity {
         ivOnizleme.setVisibility(View.VISIBLE);
         btnYukle.setEnabled(true);
         tvFotoDurum.setText(R.string.otel_panel_foto_secildi);
+    }
+
+    /**
+     * "Fotograf Cek" butonuna basildiginda cagrilir. Izin zaten varsa dogrudan kamera
+     * acilir, yoksa runtime izin diyalogu gosterilir.
+     */
+    private void fotoCekmeyiBaslat() {
+        boolean izinVerildi = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED;
+
+        if (izinVerildi) {
+            kamerayiAc();
+            return;
+        }
+
+        kameraIzniLauncher.launch(Manifest.permission.CAMERA);
+    }
+
+    private void kameraIzinSonucuGeldi(boolean izinVerildi) {
+        if (izinVerildi) {
+            kamerayiAc();
+            return;
+        }
+
+        // shouldShowRequestPermissionRationale, kullanici "bir daha sorma" secip izni
+        // KALICI reddettiginde false doner - bu durumda ayarlara yonlendirme mesaji
+        // gosterilir. Her iki durumda da UYGULAMA COKMEZ, galeriden secim calismaya devam eder.
+        boolean tekrarSorulabilir = ActivityCompat.shouldShowRequestPermissionRationale(
+                this, Manifest.permission.CAMERA);
+
+        tvFotoDurum.setText(tekrarSorulabilir
+                ? R.string.otel_panel_kamera_izni_reddedildi
+                : R.string.otel_panel_kamera_izni_kalici_reddedildi);
+    }
+
+    /**
+     * Kamera uygulamasina verilecek hedef dosyayi (uygulamanin OZEL cache dizininde,
+     * paylasilan galeride DEGIL) olusturur ve FileProvider ile bir content:// Uri'ye
+     * cevirip TakePicture Intent'ini baslatir. Dosya adi MUTLAKA .jpg uzantili olmali -
+     * ContentResolver.getType() bu Uri icin MIME tipini uzantidan turetir; backend de
+     * sadece image/jpeg / image/png kabul ediyor.
+     */
+    private void kamerayiAc() {
+        // Onceki cekimden kalan, sonucu henuz gelmemis "beklemede" bir dosya varsa
+        // (ornegin ekran donduyse) once o silinir.
+        if (beklenenCekimDosyasi != null) {
+            beklenenCekimDosyasi.delete();
+            beklenenCekimDosyasi = null;
+        }
+
+        File dizin = new File(getCacheDir(), "kanitlar");
+        if (!dizin.exists() && !dizin.mkdirs()) {
+            tvFotoDurum.setText(R.string.otel_panel_kamera_hata);
+            return;
+        }
+
+        File dosya = new File(dizin, "kanit_" + System.currentTimeMillis() + ".jpg");
+        Uri hedefUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", dosya);
+
+        beklenenCekimDosyasi = dosya;
+        beklenenCekimUri = hedefUri;
+
+        cekimLauncher.launch(hedefUri);
+    }
+
+    private void fotografCekildi(boolean basarili) {
+        File dosya = beklenenCekimDosyasi;
+        Uri uri = beklenenCekimUri;
+        beklenenCekimDosyasi = null;
+        beklenenCekimUri = null;
+
+        if (!basarili) {
+            // Kullanici cekimi iptal etti - bu bir HATA degildir, onizleme AYNEN kalir,
+            // sadece bos/yarim kalan gecici dosya temizlenir.
+            if (dosya != null) {
+                dosya.delete();
+            }
+            return;
+        }
+
+        // Onceki cekimden kalan, henuz yuklenmemis bir gecici dosya varsa (kullanici
+        // birden fazla kez cekim yaptiysa) artik gecersiz - silinir.
+        kameraGeciciDosyasiniTemizle();
+        aktifKameraGeciciDosyasi = dosya;
+
+        seciliFotografUri = uri;
+        ivOnizleme.setImageURI(uri);
+        ivOnizleme.setVisibility(View.VISIBLE);
+        btnYukle.setEnabled(true);
+        tvFotoDurum.setText(R.string.otel_panel_foto_cekildi);
+    }
+
+    private void kameraGeciciDosyasiniTemizle() {
+        if (aktifKameraGeciciDosyasi != null) {
+            aktifKameraGeciciDosyasi.delete();
+            aktifKameraGeciciDosyasi = null;
+        }
     }
 
     private void uyumOraniniYukle() {
@@ -162,8 +345,16 @@ public class OtelPanelActivity extends TemelActivity {
             return;
         }
 
+        // Backend 10MB ustunu reddediyor - istegi hic atmadan once burada kontrol edilir.
+        long boyutBayt = dosyaBoyutuBayt(seciliFotografUri);
+        if (boyutBayt > MAKS_DOSYA_BOYUTU_BAYT) {
+            sonucGoster(getString(R.string.otel_panel_hata_dosya_buyuk), false);
+            return;
+        }
+
         btnYukle.setEnabled(false);
         btnFotoSec.setEnabled(false);
+        btnFotoCek.setEnabled(false);
         progressBarYukleniyor.setVisibility(View.VISIBLE);
         tvYuklemeSonucu.setVisibility(View.GONE);
 
@@ -175,9 +366,12 @@ public class OtelPanelActivity extends TemelActivity {
                 }
                 progressBarYukleniyor.setVisibility(View.GONE);
                 btnFotoSec.setEnabled(true);
+                btnFotoCek.setEnabled(true);
 
-                // Yukleme basarili - secim sifirlanir, guncel uyum orani tekrar cekilir.
+                // Yukleme basarili - secim sifirlanir, kamera gecici dosyasi (varsa)
+                // silinir, guncel uyum orani tekrar cekilir.
                 seciliFotografUri = null;
+                kameraGeciciDosyasiniTemizle();
                 ivOnizleme.setVisibility(View.GONE);
                 tvFotoDurum.setText(R.string.otel_panel_secili_foto_yok);
 
@@ -193,6 +387,7 @@ public class OtelPanelActivity extends TemelActivity {
                 progressBarYukleniyor.setVisibility(View.GONE);
                 btnYukle.setEnabled(true);
                 btnFotoSec.setEnabled(true);
+                btnFotoCek.setEnabled(true);
                 if (oturumGecersizseGirisEkraninaYonlendir(httpKodu)) {
                     return;
                 }
@@ -202,6 +397,20 @@ public class OtelPanelActivity extends TemelActivity {
                 sonucGoster(mesaj, false);
             }
         });
+    }
+
+    /**
+     * Verilen Uri'nin isaret ettigi dosyanin boyutunu bayt cinsinden dondurur. Hem galeriden
+     * secilen hem kameradan cekilen (FileProvider) Uri'ler content:// semasinda oldugu icin
+     * ayni yontemle calisir. Boyut belirlenemezse -1 doner - bu durumda engellenmez, nihai
+     * kontrolu zaten backend yapar.
+     */
+    private long dosyaBoyutuBayt(Uri uri) {
+        try (AssetFileDescriptor afd = getContentResolver().openAssetFileDescriptor(uri, "r")) {
+            return afd != null ? afd.getLength() : -1L;
+        } catch (IOException hata) {
+            return -1L;
+        }
     }
 
     private void sonucGoster(String mesaj, boolean basarili) {
