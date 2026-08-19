@@ -61,4 +61,7 @@ dependencies {
 
     // Token'i sifreli sekilde saklamak icin (EncryptedSharedPreferences)
     implementation(libs.androidx.security.crypto)
+
+    // Yuva kaydi ekraninda "Konumumu Al" butonu icin (FusedLocationProviderClient)
+    implementation(libs.play.services.location)
 }

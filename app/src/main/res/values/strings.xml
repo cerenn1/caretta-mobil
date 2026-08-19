@@ -57,6 +57,10 @@
     <string name="yuva_bos_liste">Henuz kayit yok</string>
     <string name="yuva_hata_enlem_boylam_bos">Lutfen enlem ve boylam girin.</string>
     <string name="yuva_hata_enlem_boylam_gecersiz">Enlem ve boylam gecerli birer sayi olmalidir.</string>
+    <string name="yuva_buton_konum_al">Konumumu Al</string>
+    <string name="yuva_konum_izin_reddedildi">Konum izni verilmedi, koordinatlari elle girebilirsiniz.</string>
+    <string name="yuva_konum_izin_kalici_reddedildi">Konum izni kalici olarak reddedildi. Ayarlar\'dan izin verebilir ya da koordinatlari elle girebilirsiniz.</string>
+    <string name="yuva_konum_alinamadi">Konum alinamadi. GPS acik mi? Koordinatlari elle girebilirsiniz.</string>
 
     <string-array name="durum_secenekleri">
         <item>Aktif</item>

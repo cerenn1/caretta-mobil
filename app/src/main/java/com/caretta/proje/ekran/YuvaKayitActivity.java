@@ -1,7 +1,13 @@
 package com.caretta.proje.ekran;
 
+import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.DatePickerDialog;
+import android.content.pm.PackageManager;
+import android.location.Location;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
@@ -10,13 +16,23 @@ import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
+import com.google.android.gms.tasks.CancellationTokenSource;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import com.caretta.proje.R;
 import com.caretta.proje.veri.CarettaDepo;
@@ -36,6 +52,10 @@ public class YuvaKayitActivity extends TemelActivity {
     // Backend LocalDate bekliyor - format sabit "yyyy-MM-dd" olmali.
     private static final SimpleDateFormat TARIH_FORMATI = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
+    // getCurrentLocation sinyal yoksa cok uzun surebilir - kullanici sonsuza kadar
+    // beklemesin diye 20 saniye sonra istek iptal edilip anlasilir bir hata gosterilir.
+    private static final long KONUM_ZAMAN_ASIMI_MS = 20_000L;
+
     private EditText etEnlem;
     private EditText etBoylam;
     private EditText etTarih;
@@ -50,6 +70,20 @@ public class YuvaKayitActivity extends TemelActivity {
     private TextView tvBosListe;
     private RecyclerView recyclerViewKayitlar;
     private YuvaKaydiAdapter adapter;
+
+    private Button btnKonumAl;
+    private ProgressBar progressBarKonum;
+    private TextView tvKonumDurum;
+
+    private FusedLocationProviderClient konumIstemcisi;
+    private CancellationTokenSource iptalTokenKaynagi;
+    private final Handler zamanAsimiHandler = new Handler(Looper.getMainLooper());
+    private Runnable zamanAsimiRunnable;
+
+    // FINE veya COARSE'dan en az biri verilirse konum alma denenir; ikisi de reddedilirse
+    // kullaniciya cokme olmadan anlasilir bir mesaj gosterilir, elle giris calismaya devam eder.
+    private final ActivityResultLauncher<String[]> konumIzniLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestMultiplePermissions(), this::konumIzinSonucuGeldi);
 
     private final Calendar seciliTarihTakvimi = Calendar.getInstance();
     private String seciliTarihStr;
@@ -72,6 +106,12 @@ public class YuvaKayitActivity extends TemelActivity {
         tvListeHata = findViewById(R.id.tvListeHata);
         tvBosListe = findViewById(R.id.tvBosListe);
         recyclerViewKayitlar = findViewById(R.id.recyclerViewKayitlar);
+
+        btnKonumAl = findViewById(R.id.btnKonumAl);
+        progressBarKonum = findViewById(R.id.progressBarKonum);
+        tvKonumDurum = findViewById(R.id.tvKonumDurum);
+        konumIstemcisi = LocationServices.getFusedLocationProviderClient(this);
+        btnKonumAl.setOnClickListener(v -> konumAlmayiBaslat());
 
         // Tarih alani varsayilan olarak bugun - kullanici tiklarsa DatePickerDialog acilir.
         seciliTarihStr = TARIH_FORMATI.format(seciliTarihTakvimi.getTime());
@@ -193,5 +233,133 @@ public class YuvaKayitActivity extends TemelActivity {
                 tvListeHata.setVisibility(View.VISIBLE);
             }
         });
+    }
+
+    /**
+     * "Konumumu Al" butonuna basildiginda cagrilir. Izin zaten varsa dogrudan konum
+     * alinir, yoksa runtime izin diyalogu gosterilir - AYNI ANDA tekrar sorulmaz.
+     */
+    private void konumAlmayiBaslat() {
+        tvKonumDurum.setVisibility(View.GONE);
+
+        boolean fineVerildi = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean coarseVerildi = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+
+        if (fineVerildi || coarseVerildi) {
+            konumuAl();
+            return;
+        }
+
+        konumIzniLauncher.launch(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+        });
+    }
+
+    private void konumIzinSonucuGeldi(Map<String, Boolean> sonuclar) {
+        boolean izinVerildi = Boolean.TRUE.equals(sonuclar.get(Manifest.permission.ACCESS_FINE_LOCATION))
+                || Boolean.TRUE.equals(sonuclar.get(Manifest.permission.ACCESS_COARSE_LOCATION));
+
+        if (izinVerildi) {
+            konumuAl();
+            return;
+        }
+
+        // shouldShowRequestPermissionRationale, kullanici "bir daha sorma" secip izni
+        // KALICI reddettiginde false doner - bu durumda kullaniciya ayarlara yonlendirme
+        // mesaji gosterilir. UYGULAMA COKMEZ, elle koordinat girisi calismaya devam eder.
+        boolean tekrarSorulabilir = ActivityCompat.shouldShowRequestPermissionRationale(
+                this, Manifest.permission.ACCESS_FINE_LOCATION)
+                || ActivityCompat.shouldShowRequestPermissionRationale(
+                this, Manifest.permission.ACCESS_COARSE_LOCATION);
+
+        konumDurumGoster(getString(tekrarSorulabilir
+                ? R.string.yuva_konum_izin_reddedildi
+                : R.string.yuva_konum_izin_kalici_reddedildi));
+    }
+
+    /**
+     * getLastLocation() TEK BASINA YETMEZ - taze baslatilmis bir emulatorde/cihazda
+     * genelde null doner. getCurrentLocation() aktif olarak yeni bir konum ister.
+     * Cagrilmadan once konumAlmayiBaslat() icinde izin kontrolu zaten yapildigi icin
+     * lint uyarisi @SuppressLint ile bastiriliyor.
+     */
+    @SuppressLint("MissingPermission")
+    private void konumuAl() {
+        btnKonumAl.setEnabled(false);
+        progressBarKonum.setVisibility(View.VISIBLE);
+        tvKonumDurum.setVisibility(View.GONE);
+
+        iptalTokenKaynagi = new CancellationTokenSource();
+
+        zamanAsimiRunnable = () -> {
+            iptalTokenKaynagi.cancel();
+            zamanAsimiRunnable = null;
+            konumIstegiBitti();
+            konumDurumGoster(getString(R.string.yuva_konum_alinamadi));
+        };
+        zamanAsimiHandler.postDelayed(zamanAsimiRunnable, KONUM_ZAMAN_ASIMI_MS);
+
+        konumIstemcisi.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, iptalTokenKaynagi.getToken())
+                .addOnSuccessListener(this::konumAlindi)
+                .addOnFailureListener(hata -> {
+                    // zamanAsimiRunnable null ise zaman asimi zaten devreye girip
+                    // durumu ele almis demektir - gec gelen bu callback yoksayilir.
+                    if (!ekranAktifMi() || zamanAsimiRunnable == null) {
+                        return;
+                    }
+                    zamanAsiminiIptalEt();
+                    konumIstegiBitti();
+                    konumDurumGoster(getString(R.string.yuva_konum_alinamadi));
+                });
+    }
+
+    private void konumAlindi(Location konum) {
+        if (!ekranAktifMi() || zamanAsimiRunnable == null) {
+            return;
+        }
+        zamanAsiminiIptalEt();
+        konumIstegiBitti();
+
+        if (konum == null) {
+            konumDurumGoster(getString(R.string.yuva_konum_alinamadi));
+            return;
+        }
+
+        // Cihaz dili Turkce oldugunda varsayilan sayi formati ondalik ayirici olarak
+        // VIRGUL uretir ("36,880000") - bu deger Double.parseDouble'da NumberFormatException
+        // atar ve backend'e yanlis gider. Locale.US ile nokta GARANTI edilir.
+        etEnlem.setText(String.format(Locale.US, "%.6f", konum.getLatitude()));
+        etBoylam.setText(String.format(Locale.US, "%.6f", konum.getLongitude()));
+    }
+
+    private void zamanAsiminiIptalEt() {
+        if (zamanAsimiRunnable != null) {
+            zamanAsimiHandler.removeCallbacks(zamanAsimiRunnable);
+            zamanAsimiRunnable = null;
+        }
+    }
+
+    private void konumIstegiBitti() {
+        btnKonumAl.setEnabled(true);
+        progressBarKonum.setVisibility(View.GONE);
+    }
+
+    private void konumDurumGoster(String mesaj) {
+        tvKonumDurum.setText(mesaj);
+        tvKonumDurum.setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Ekran kapanirken bekleyen konum istegi ve zaman asimi Handler'i temizlenir -
+        // aksi halde yok edilmis Activity'ye erisen sizinti olusabilir.
+        if (iptalTokenKaynagi != null) {
+            iptalTokenKaynagi.cancel();
+        }
+        zamanAsimiHandler.removeCallbacksAndMessages(null);
     }
 }

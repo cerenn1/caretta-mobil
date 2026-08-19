@@ -55,6 +55,31 @@
                     android:inputType="numberSigned|numberDecimal" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <Button
+                android:id="@+id/btnKonumAl"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/yuva_buton_konum_al" />
+
+            <ProgressBar
+                android:id="@+id/progressBarKonum"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvKonumDurum"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/hata_kirmizi"
+                android:visibility="gone"
+                tools:text="Konum alinamadi. GPS acik mi? Koordinatlari elle girebilirsiniz." />
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilTarih"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
