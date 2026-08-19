@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Hata / basari mesajlari icin -->
+    <color name="hata_kirmizi">#D32F2F</color>
+    <color name="basari_yesil">#388E3C</color>
+</resources>

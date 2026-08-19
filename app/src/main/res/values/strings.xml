@@ -1,0 +1,84 @@
+<resources>
+    <string name="app_name">Caretta App</string>
+
+    <!-- Genel -->
+    <string name="genel_yukleniyor">Yukleniyor…</string>
+    <string name="genel_tamam">Tamam</string>
+
+    <!-- MainActivity -->
+    <string name="main_hosgeldin">Hosgeldiniz</string>
+    <string name="main_email_etiketi">E-posta: %1$s</string>
+    <string name="main_rol_etiketi">Rol: %1$s</string>
+    <string name="main_buton_yuva_kayitlarim">Yuva Kayitlarim</string>
+    <string name="main_buton_otel_paneli">Otel Kapanis Paneli</string>
+    <string name="main_buton_cikis">Cikis Yap</string>
+
+    <!-- GirisActivity -->
+    <string name="giris_baslik">Giris Yap</string>
+    <string name="giris_email_hint">E-posta</string>
+    <string name="giris_sifre_hint">Sifre</string>
+    <string name="giris_buton">Giris Yap</string>
+    <string name="giris_kayit_link">Hesabin yok mu? Kayit ol</string>
+    <string name="giris_hata_bos_alan">Lutfen e-posta ve sifrenizi girin.</string>
+
+    <!-- KayitActivity -->
+    <string name="kayit_baslik">Kayit Ol</string>
+    <string name="kayit_email_hint">E-posta</string>
+    <string name="kayit_sifre_hint">Sifre</string>
+    <string name="kayit_sifre_yardim">Sifre en az 8 karakter olmalidir.</string>
+    <string name="kayit_rol_etiketi">Hesap Turu</string>
+    <string name="kayit_otel_etiketi">Oteliniz</string>
+    <string name="kayit_davet_kodu_hint">Otel Davet Kodu</string>
+    <string name="kayit_davet_kodu_yardim">Bu kodu otel yoneticinizden alin.</string>
+    <string name="kayit_buton">Kayit Ol</string>
+    <string name="kayit_giris_link">Zaten hesabin var mi? Giris yap</string>
+    <string name="kayit_otel_yukleniyor">Oteller yukleniyor…</string>
+    <string name="kayit_otel_yuklenemedi">Otel listesi alinamadi. Backend calisiyor mu?</string>
+    <string name="kayit_hata_bos_alan">Lutfen e-posta ve sifrenizi girin.</string>
+    <string name="kayit_hata_sifre_kisa">Sifre en az 8 karakter olmalidir.</string>
+    <string name="kayit_hata_otel_secilmedi">Lutfen bir otel secin.</string>
+    <string name="kayit_hata_davet_kodu_bos">Lutfen otel davet kodunu girin.</string>
+    <string name="kayit_otel_tekrar_dene">Tekrar Dene</string>
+
+    <string-array name="rol_secenekleri">
+        <item>Kullanici</item>
+        <item>Otel Calisani</item>
+    </string-array>
+
+    <!-- YuvaKayitActivity -->
+    <string name="yuva_baslik">Yuva Kayitlarim</string>
+    <string name="yuva_enlem_hint">Enlem (Latitude)</string>
+    <string name="yuva_boylam_hint">Boylam (Longitude)</string>
+    <string name="yuva_tarih_etiketi">Tarih</string>
+    <string name="yuva_durum_etiketi">Durum</string>
+    <string name="yuva_notlar_hint">Notlar (opsiyonel)</string>
+    <string name="yuva_buton_ekle">Kaydi Ekle</string>
+    <string name="yuva_liste_baslik">Kayitlarim</string>
+    <string name="yuva_bos_liste">Henuz kayit yok</string>
+    <string name="yuva_hata_enlem_boylam_bos">Lutfen enlem ve boylam girin.</string>
+    <string name="yuva_hata_enlem_boylam_gecersiz">Enlem ve boylam gecerli birer sayi olmalidir.</string>
+
+    <string-array name="durum_secenekleri">
+        <item>Aktif</item>
+        <item>Cikis Yapti</item>
+        <item>Risk Altinda</item>
+    </string-array>
+
+    <!-- item_yuva_kaydi -->
+    <string name="yuva_ogesi_konum">Konum: %1$s, %2$s</string>
+    <string name="yuva_ogesi_tarih_durum">%1$s — %2$s</string>
+
+    <!-- OtelPanelActivity -->
+    <string name="otel_panel_baslik">Otel Kapanis Paneli</string>
+    <string name="otel_panel_uyum_orani_bos">—</string>
+    <string name="otel_panel_uyum_detay">Son %1$d gunde %2$d gun kanit yuklendi</string>
+    <string name="otel_panel_foto_sec">Fotograf Sec</string>
+    <string name="otel_panel_yukle">Yukle</string>
+    <string name="otel_panel_secili_foto_yok">Henuz fotograf secilmedi</string>
+    <string name="otel_panel_foto_secildi">Fotograf secildi.</string>
+    <string name="otel_panel_hata_mime">Sadece JPG veya PNG secebilirsiniz.</string>
+    <string name="otel_panel_hata_foto_secilmedi">Lutfen once bir fotograf secin.</string>
+    <string name="otel_panel_basarili">Kapanis kaniti basariyla yuklendi.</string>
+    <string name="otel_panel_onizleme_aciklama">Secilen fotografin onizlemesi</string>
+    <string name="otel_panel_hata_otel_yok">Hesabiniza bagli bir otel bulunamadi.</string>
+</resources>

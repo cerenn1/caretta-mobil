@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 11 (API 30) ve oncesi icin yedekleme kurallari.
+
+    caretta_guvenli_tercihler.xml, EncryptedSharedPreferences'in sifreli token dosyasidir.
+    Yedeklemeden HARIC tutulmasi ZORUNLU: dosyanin sifresini cozen ana anahtar Android
+    Keystore icinde durur ve disa aktarilamaz. Dosya baska bir cihaza geri yuklenirse
+    anahtar olmadigi icin cozulemez ve uygulama her acilista coker.
+    Kullanici yeni cihazda tekrar giris yapar - dogru davranis budur.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="caretta_guvenli_tercihler.xml" />
+</full-backup-content>

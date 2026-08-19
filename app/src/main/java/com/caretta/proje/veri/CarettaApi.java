@@ -1,0 +1,57 @@
+package com.caretta.proje.veri;
+
+import java.util.List;
+
+import com.caretta.proje.veri.model.AuthCevap;
+import com.caretta.proje.veri.model.GirisIstek;
+import com.caretta.proje.veri.model.KapanisKanitiCevap;
+import com.caretta.proje.veri.model.KayitIstek;
+import com.caretta.proje.veri.model.Otel;
+import com.caretta.proje.veri.model.OtelIstek;
+import com.caretta.proje.veri.model.OtelOlusturmaCevap;
+import com.caretta.proje.veri.model.UyumOraniCevap;
+import com.caretta.proje.veri.model.YuvaKaydi;
+import com.caretta.proje.veri.model.YuvaKaydiIstek;
+
+import okhttp3.MultipartBody;
+import retrofit2.Call;
+import retrofit2.http.Body;
+import retrofit2.http.GET;
+import retrofit2.http.Multipart;
+import retrofit2.http.POST;
+import retrofit2.http.Part;
+import retrofit2.http.Path;
+
+/**
+ * Backend'deki REST endpoint'lerinin Retrofit tanimlari. Retrofit bu arayuzden
+ * otomatik olarak gercek HTTP isteklerini uretir - biz sadece imzayi yaziyoruz.
+ */
+public interface CarettaApi {
+
+    @POST("api/auth/register")
+    Call<AuthCevap> kayitOl(@Body KayitIstek istek);
+
+    @POST("api/auth/login")
+    Call<AuthCevap> girisYap(@Body GirisIstek istek);
+
+    @GET("api/oteller")
+    Call<List<Otel>> otelleriGetir();
+
+    @POST("api/oteller")
+    Call<OtelOlusturmaCevap> otelEkle(@Body OtelIstek istek);
+
+    @POST("api/yuva-kayitlari")
+    Call<YuvaKaydi> yuvaKaydiEkle(@Body YuvaKaydiIstek istek);
+
+    @GET("api/yuva-kayitlari")
+    Call<List<YuvaKaydi>> yuvaKayitlariniGetir();
+
+    // Multipart: fotograf dosyasi form-data olarak gonderilir.
+    // Backend @RequestParam("fotograf") bekliyor, bu yuzden parca adi "fotograf" olmali.
+    @Multipart
+    @POST("api/kapanis-kaniti")
+    Call<KapanisKanitiCevap> kapanisKanitiYukle(@Part MultipartBody.Part fotograf);
+
+    @GET("api/otel/{id}/uyum-orani")
+    Call<UyumOraniCevap> uyumOraniGetir(@Path("id") long otelId);
+}

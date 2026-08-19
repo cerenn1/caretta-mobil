@@ -1,0 +1,40 @@
+# Ortam degiskenleri ve secret'lar — ASLA commit edilmeyecek
+.env
+.env.local
+.env.*.local
+
+# Imzalama anahtarlari — bir APK imzalamaya baslarsan bunlar repo'ya GIRMEMELI
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+*.pem
+*.p12
+
+# Yerel makineye ozel yapilandirma (SDK yolu vb.)
+local.properties
+
+# Gradle derleme ciktisi ve onbellegi
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Uretilen paketler
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+
+# Loglar
+*.log
+
+# Isletim sistemi
+.DS_Store
+Thumbs.db

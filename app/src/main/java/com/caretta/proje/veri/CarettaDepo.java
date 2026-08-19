@@ -1,0 +1,361 @@
+package com.caretta.proje.veri;
+
+import android.content.ContentResolver;
+import android.content.Context;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonSyntaxException;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import com.caretta.proje.veri.model.ApiHata;
+import com.caretta.proje.veri.model.AuthCevap;
+import com.caretta.proje.veri.model.GirisIstek;
+import com.caretta.proje.veri.model.KapanisKanitiCevap;
+import com.caretta.proje.veri.model.KayitIstek;
+import com.caretta.proje.veri.model.Otel;
+import com.caretta.proje.veri.model.OtelIstek;
+import com.caretta.proje.veri.model.OtelOlusturmaCevap;
+import com.caretta.proje.veri.model.UyumOraniCevap;
+import com.caretta.proje.veri.model.YuvaKaydi;
+import com.caretta.proje.veri.model.YuvaKaydiIstek;
+
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+/**
+ * Ekranlarin (Activity) dogrudan Retrofit ile ugrasmamasi icin bir katman.
+ * Her metot, ilgili API cagrisini enqueue() ile ASENKRON yapar (ana thread'i
+ * bloklamaz) ve sonucu basit bir Sonuc<T> callback'i ile geri doner.
+ *
+ * Retrofit Android'de enqueue() sonrasi onResponse/onFailure'i otomatik olarak
+ * ana thread'e (main thread) geri postalar - yani Sonuc.basarili/hata metotlarinin
+ * icinde dogrudan UI guncellemesi yapmak guvenlidir.
+ */
+public class CarettaDepo {
+
+    private static final String TAG = "CarettaDepo";
+    private static final String AG_HATASI_MESAJI = "Sunucuya baglanilamadi. Backend calisiyor mu?";
+    private static final String FOTOGRAF_OKUMA_HATASI_MESAJI = "Fotograf okunamadi, lutfen baska bir gorsel deneyin.";
+
+    /**
+     * Basit basari/hata callback'i. Ekranlar bunu implement ederek sonucu alir.
+     * hata(), cagiran ekranin (TemelActivity) metin karsilastirmasi yerine dogrudan
+     * HTTP durum koduna (ornegin 401) bakabilmesi icin httpKodu'nu da tasir.
+     * Sunucuya hic ulasilamayan bir ag hatasinda (onFailure) httpKodu 0 gonderilir.
+     */
+    public interface Sonuc<T> {
+        void basarili(T veri);
+        void hata(int httpKodu, String mesaj);
+    }
+
+    private static CarettaDepo instance;
+
+    private final Context appContext;
+    private final CarettaApi api;
+    private final TokenDepo tokenDepo;
+    private final Gson gson = new Gson();
+
+    // Kapanis kaniti fotografini diskten okumak (Uri -> byte[]) ana thread'i
+    // bloklamamasi icin bu tek is parcacikli havuzda yapilir. CarettaDepo singleton
+    // oldugu icin bu havuz da uygulama boyunca TEK ornek olur - her ekran kendi
+    // ExecutorService'ini yaratip sizdirmaz.
+    private final ExecutorService dosyaOkumaHavuzu = Executors.newSingleThreadExecutor();
+    private final Handler anaThreadHandler = new Handler(Looper.getMainLooper());
+
+    private CarettaDepo(Context context) {
+        this.appContext = context.getApplicationContext();
+        this.api = ApiIstemci.getApi(appContext);
+        this.tokenDepo = new TokenDepo(appContext);
+    }
+
+    /**
+     * CarettaDepo'yu tek bir ornek (singleton) olarak dondurur. Her ekran kendi
+     * CarettaDepo'sunu "new" ile yaratirsa, her seferinde yeni bir ExecutorService
+     * (dosyaOkumaHavuzu) olusur ve hicbiri kapatilmadigi icin thread sizintisina
+     * yol acar. getInstance(context) ile tum uygulama ayni CarettaDepo'yu, dolayisiyla
+     * ayni tek thread havuzunu paylasir.
+     */
+    public static synchronized CarettaDepo getInstance(Context context) {
+        if (instance == null) {
+            instance = new CarettaDepo(context.getApplicationContext());
+        }
+        return instance;
+    }
+
+    // ---------------------------------------------------------------------
+    // Auth
+    // ---------------------------------------------------------------------
+
+    public void kayitOl(KayitIstek istek, Sonuc<AuthCevap> sonuc) {
+        api.kayitOl(istek).enqueue(new Callback<AuthCevap>() {
+            @Override
+            public void onResponse(Call<AuthCevap> call, Response<AuthCevap> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    tokenKaydetVeBildir(response.body(), sonuc);
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<AuthCevap> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    public void girisYap(GirisIstek istek, Sonuc<AuthCevap> sonuc) {
+        api.girisYap(istek).enqueue(new Callback<AuthCevap>() {
+            @Override
+            public void onResponse(Call<AuthCevap> call, Response<AuthCevap> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    tokenKaydetVeBildir(response.body(), sonuc);
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<AuthCevap> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    /** Giris/kayit basarili oldugunda token'i otomatik EncryptedSharedPreferences'e kaydeder. */
+    private void tokenKaydetVeBildir(AuthCevap cevap, Sonuc<AuthCevap> sonuc) {
+        tokenDepo.kaydet(cevap.getToken(), cevap.getEmail(), cevap.getRole(), cevap.getOtelId());
+        sonuc.basarili(cevap);
+    }
+
+    // ---------------------------------------------------------------------
+    // Oteller
+    // ---------------------------------------------------------------------
+
+    public void otelleriGetir(Sonuc<List<Otel>> sonuc) {
+        api.otelleriGetir().enqueue(new Callback<List<Otel>>() {
+            @Override
+            public void onResponse(Call<List<Otel>> call, Response<List<Otel>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    sonuc.basarili(response.body());
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Otel>> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    public void otelEkle(OtelIstek istek, Sonuc<OtelOlusturmaCevap> sonuc) {
+        api.otelEkle(istek).enqueue(new Callback<OtelOlusturmaCevap>() {
+            @Override
+            public void onResponse(Call<OtelOlusturmaCevap> call, Response<OtelOlusturmaCevap> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    sonuc.basarili(response.body());
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<OtelOlusturmaCevap> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // Yuva kayitlari
+    // ---------------------------------------------------------------------
+
+    public void yuvaKaydiEkle(YuvaKaydiIstek istek, Sonuc<YuvaKaydi> sonuc) {
+        api.yuvaKaydiEkle(istek).enqueue(new Callback<YuvaKaydi>() {
+            @Override
+            public void onResponse(Call<YuvaKaydi> call, Response<YuvaKaydi> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    sonuc.basarili(response.body());
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<YuvaKaydi> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    public void yuvaKayitlariniGetir(Sonuc<List<YuvaKaydi>> sonuc) {
+        api.yuvaKayitlariniGetir().enqueue(new Callback<List<YuvaKaydi>>() {
+            @Override
+            public void onResponse(Call<List<YuvaKaydi>> call, Response<List<YuvaKaydi>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    sonuc.basarili(response.body());
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<YuvaKaydi>> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // Kapanis kaniti / uyum orani
+    // ---------------------------------------------------------------------
+
+    /**
+     * Verilen fotograf Uri'sini (ornegin kameradan/galeriden secilen fotograf) once
+     * arka plan is parcacigda okuyup MultipartBody.Part'a cevirir, sonra backend'e yukler.
+     * Dosya okuma diskten oldugu icin ana thread'de degil, dosyaOkumaHavuzu uzerinde yapilir.
+     */
+    public void kapanisKanitiYukle(Uri fotografUri, Sonuc<KapanisKanitiCevap> sonuc) {
+        dosyaOkumaHavuzu.execute(() -> {
+            try {
+                MultipartBody.Part fotografParcasi = fotografPartOlustur(appContext, fotografUri);
+                api.kapanisKanitiYukle(fotografParcasi).enqueue(new Callback<KapanisKanitiCevap>() {
+                    @Override
+                    public void onResponse(Call<KapanisKanitiCevap> call, Response<KapanisKanitiCevap> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            sonuc.basarili(response.body());
+                        } else {
+                            sonuc.hata(response.code(), hataMesajiCikar(response));
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<KapanisKanitiCevap> call, Throwable t) {
+                        sonuc.hata(0, AG_HATASI_MESAJI);
+                    }
+                });
+            } catch (IOException hata) {
+                // Ham sistem hata mesaji (hata.getMessage()) kullaniciya GOSTERILMEZ -
+                // dosya yolu gibi teknik detaylar sizdirabilir. Sadece Log.w ile
+                // loglanir, kullaniciya sabit ve anlasilir bir mesaj gosterilir.
+                // Dosya okuma arka plan thread'inde oldugu icin, hata callback'ini
+                // Retrofit ile tutarli olsun diye elle ana thread'e postaliyoruz.
+                Log.w(TAG, "Kapanis kaniti fotografi okunamadi", hata);
+                anaThreadHandler.post(() -> sonuc.hata(0, FOTOGRAF_OKUMA_HATASI_MESAJI));
+            }
+        });
+    }
+
+    public void uyumOraniGetir(long otelId, Sonuc<UyumOraniCevap> sonuc) {
+        api.uyumOraniGetir(otelId).enqueue(new Callback<UyumOraniCevap>() {
+            @Override
+            public void onResponse(Call<UyumOraniCevap> call, Response<UyumOraniCevap> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    sonuc.basarili(response.body());
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<UyumOraniCevap> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    /**
+     * Content resolver uzerinden Uri'nin isaret ettigi fotografi okuyup, backend'in
+     * bekledigi "fotograf" adli multipart form-data parcasina cevirir.
+     * Backend sadece image/jpeg veya image/png kabul ediyor; tip belirlenemezse
+     * ya da desteklenmeyen bir tipse guvenli varsayilan olarak image/jpeg kullanilir.
+     */
+    private static MultipartBody.Part fotografPartOlustur(Context context, Uri fotografUri) throws IOException {
+        ContentResolver contentResolver = context.getContentResolver();
+        String mimeTipi = contentResolver.getType(fotografUri);
+        boolean desteklenenTip = "image/jpeg".equals(mimeTipi) || "image/png".equals(mimeTipi);
+        if (!desteklenenTip) {
+            mimeTipi = "image/jpeg";
+        }
+        String dosyaUzantisi = "image/png".equals(mimeTipi) ? "png" : "jpg";
+        String dosyaAdi = "kapanis_kaniti." + dosyaUzantisi;
+
+        InputStream girisAkisi = contentResolver.openInputStream(fotografUri);
+        if (girisAkisi == null) {
+            throw new IOException("Fotograf dosyasi acilamadi (gecersiz Uri).");
+        }
+
+        ByteArrayOutputStream tampon = new ByteArrayOutputStream();
+        try {
+            byte[] parca = new byte[8192];
+            int okunanBayt;
+            while ((okunanBayt = girisAkisi.read(parca)) != -1) {
+                tampon.write(parca, 0, okunanBayt);
+            }
+        } finally {
+            girisAkisi.close();
+        }
+
+        RequestBody istekGovdesi = RequestBody.create(tampon.toByteArray(), MediaType.parse(mimeTipi));
+        return MultipartBody.Part.createFormData("fotograf", dosyaAdi, istekGovdesi);
+    }
+
+    // ---------------------------------------------------------------------
+    // Hata mesaji cikarma
+    // ---------------------------------------------------------------------
+
+    /**
+     * Basarisiz bir cevaptan (!response.isSuccessful()) anlasilir bir Turkce hata
+     * mesaji cikarir. Once backend'in ApiHata JSON govdesindeki "message" alanini
+     * dener, bulamazsa/parse edemezse HTTP durum koduna gore genel bir mesaja duser.
+     */
+    private String hataMesajiCikar(Response<?> response) {
+        if (response.errorBody() != null) {
+            try {
+                String json = response.errorBody().string();
+                ApiHata apiHata = gson.fromJson(json, ApiHata.class);
+                if (apiHata != null && apiHata.getMessage() != null && !apiHata.getMessage().isEmpty()) {
+                    return apiHata.getMessage();
+                }
+            } catch (IOException | JsonSyntaxException ignored) {
+                // JSON parse edilemedi - asagida HTTP koduna gore genel mesaja dusuyoruz.
+            }
+        }
+        return httpKoduMesaji(response.code());
+    }
+
+    private String httpKoduMesaji(int kod) {
+        switch (kod) {
+            case 400:
+                return "Gonderilen bilgiler gecersiz.";
+            case 401:
+                return "Oturum gecersiz, tekrar giris yapin.";
+            case 403:
+                return "Bu islem icin yetkiniz yok.";
+            case 404:
+                return "Istenen kayit bulunamadi.";
+            case 409:
+                return "Bu kayit zaten mevcut (cakisma).";
+            case 500:
+                return "Sunucuda bir hata olustu. Lutfen daha sonra tekrar deneyin.";
+            default:
+                return "Beklenmeyen bir hata olustu (kod: " + kod + ").";
+        }
+    }
+}

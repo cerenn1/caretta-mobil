@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12 (API 31) ve sonrasi icin yedekleme/cihaz aktarimi kurallari.
+
+    caretta_guvenli_tercihler.xml (EncryptedSharedPreferences'in sifreli token dosyasi)
+    hem bulut yedeginden hem cihazdan cihaza aktarimdan HARIC tutulur - sifre cozme
+    anahtari Keystore'da kalir ve tasinmaz, dosya tasinirsa uygulama acilista coker.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="caretta_guvenli_tercihler.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="caretta_guvenli_tercihler.xml" />
+    </device-transfer>
+</data-extraction-rules>
