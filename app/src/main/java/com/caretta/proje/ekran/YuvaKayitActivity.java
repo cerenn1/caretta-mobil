@@ -17,6 +17,7 @@ import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.app.ActivityCompat;
@@ -77,6 +78,7 @@ public class YuvaKayitActivity extends TemelActivity {
     private TextView tvKonumDurum;
 
     private Button btnHaritadaGoster;
+    private Button btnHaritadanSec;
 
     private FusedLocationProviderClient konumIstemcisi;
     private CancellationTokenSource iptalTokenKaynagi;
@@ -87,6 +89,11 @@ public class YuvaKayitActivity extends TemelActivity {
     // kullaniciya cokme olmadan anlasilir bir mesaj gosterilir, elle giris calismaya devam eder.
     private final ActivityResultLauncher<String[]> konumIzniLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(), this::konumIzinSonucuGeldi);
+
+    // "Haritadan Sec" butonuyla acilan KonumSecActivity'nin sonucunu (secilen enlem/boylam
+    // ya da iptal) alir - KonumSecActivity kendi ekraninda setResult(...) ile doner.
+    private final ActivityResultLauncher<Intent> konumSecLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), this::konumSecSonucuGeldi);
 
     private final Calendar seciliTarihTakvimi = Calendar.getInstance();
     private String seciliTarihStr;
@@ -132,7 +139,57 @@ public class YuvaKayitActivity extends TemelActivity {
         btnHaritadaGoster = findViewById(R.id.btnHaritadaGoster);
         btnHaritadaGoster.setOnClickListener(v -> startActivity(new Intent(this, HaritaActivity.class)));
 
+        btnHaritadanSec = findViewById(R.id.btnHaritadanSec);
+        btnHaritadanSec.setOnClickListener(v -> haritadanSecmeyiBaslat());
+
         kayitlariYukle();
+    }
+
+    /**
+     * "Haritadan Sec" butonuna basildiginda KonumSecActivity'yi acar. Formda ZATEN gecerli
+     * bir enlem/boylam varsa (harita orada acilip kullanici onceki secimini duzeltebilsin
+     * diye) Intent extra olarak gonderilir - formda harf/bos gibi gecersiz bir deger varsa
+     * NumberFormatException riskine girmeden extra HIC gonderilmez.
+     */
+    private void haritadanSecmeyiBaslat() {
+        Intent intent = new Intent(this, KonumSecActivity.class);
+
+        String enlemStr = etEnlem.getText().toString().trim();
+        String boylamStr = etBoylam.getText().toString().trim();
+        try {
+            double enlem = Double.parseDouble(enlemStr);
+            double boylam = Double.parseDouble(boylamStr);
+            intent.putExtra(KonumSecActivity.EXTRA_ENLEM, enlem);
+            intent.putExtra(KonumSecActivity.EXTRA_BOYLAM, boylam);
+        } catch (NumberFormatException hata) {
+            // Form bos/gecersizse extra gonderilmez - KonumSecActivity kendi varsayilan
+            // gorunumuyle (GPS varsa konum, yoksa Antalya) acilir.
+        }
+
+        konumSecLauncher.launch(intent);
+    }
+
+    /**
+     * KonumSecActivity'den donen sonucu isler. Iptal edildiyse (RESULT_CANCELED ya da
+     * veri yoksa) formdaki mevcut degerlere HICBIR SEKILDE dokunulmaz.
+     */
+    private void konumSecSonucuGeldi(ActivityResult sonuc) {
+        if (sonuc.getResultCode() != RESULT_OK || sonuc.getData() == null) {
+            return;
+        }
+
+        Intent veri = sonuc.getData();
+        double enlem = veri.getDoubleExtra(KonumSecActivity.EXTRA_ENLEM, Double.NaN);
+        double boylam = veri.getDoubleExtra(KonumSecActivity.EXTRA_BOYLAM, Double.NaN);
+        if (Double.isNaN(enlem) || Double.isNaN(boylam)) {
+            return;
+        }
+
+        // Cihaz dili Turkce oldugunda varsayilan sayi formati ondalik ayirici olarak
+        // VIRGUL uretir - Locale.US ile nokta GARANTI edilir (ayni kural "Konumumu Al"
+        // icin de gecerli, bkz. konumAlindi).
+        etEnlem.setText(String.format(Locale.US, "%.6f", enlem));
+        etBoylam.setText(String.format(Locale.US, "%.6f", boylam));
     }
 
     private void tarihSeciciyiGoster() {

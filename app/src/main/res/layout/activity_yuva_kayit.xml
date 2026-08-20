@@ -55,13 +55,31 @@
                     android:inputType="numberSigned|numberDecimal" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <Button
-                android:id="@+id/btnKonumAl"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/yuva_buton_konum_al" />
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnKonumAl"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:text="@string/yuva_buton_konum_al" />
+
+                <Button
+                    android:id="@+id/btnHaritadanSec"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:text="@string/yuva_buton_haritadan_sec" />
+
+            </LinearLayout>
 
             <ProgressBar
                 android:id="@+id/progressBarKonum"

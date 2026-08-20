@@ -9,18 +9,15 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
-import org.osmdroid.config.Configuration;
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.BoundingBox;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.caretta.proje.BuildConfig;
 import com.caretta.proje.R;
 import com.caretta.proje.veri.CarettaDepo;
 import com.caretta.proje.veri.model.YuvaKaydi;
@@ -55,23 +52,9 @@ public class HaritaActivity extends TemelActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // OSMDroid'in OpenStreetMap tile sunucularindan harita gorseli indirebilmesi
-        // icin User-Agent ZORUNLU - sunucular User-Agent'siz istekleri HTTP 403 ile
-        // reddeder ve harita bombos/gri kalir. MapView olusturulmadan (setContentView'dan)
-        // ONCE ayarlanmali.
-        Configuration.getInstance().setUserAgentValue(BuildConfig.APPLICATION_ID);
-
-        // Tile onbellegini uygulamanin kendi (uygulamaya ozel) dizininde tutuyoruz ki
-        // depolama izni (WRITE_EXTERNAL_STORAGE) ISTEMEMIZE gerek kalmasin.
-        // getExternalFilesDir(null) API 19+'ta izin gerektirmeyen, uygulamaya ozel bir
-        // dizin dondurur; bazi cihazlarda null donebilecegi icin getCacheDir() ile
-        // guvenli bir yedek saglanir.
-        File onbellekTemelDizini = getExternalFilesDir(null);
-        if (onbellekTemelDizini == null) {
-            onbellekTemelDizini = getCacheDir();
-        }
-        Configuration.getInstance().setOsmdroidBasePath(onbellekTemelDizini);
-        Configuration.getInstance().setOsmdroidTileCache(new File(onbellekTemelDizini, "osmdroid/tiles"));
+        // OSMDroid kurulumu (User-Agent + tile onbellek dizini) KonumSecActivity ile
+        // ORTAK oldugu icin HaritaKurulum'a cikarildi - setContentView'dan ONCE cagrilmali.
+        HaritaKurulum.baslat(this);
 
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_harita);
