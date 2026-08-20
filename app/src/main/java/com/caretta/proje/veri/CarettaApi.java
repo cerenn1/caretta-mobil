@@ -9,6 +9,7 @@ import com.caretta.proje.veri.model.KayitIstek;
 import com.caretta.proje.veri.model.Otel;
 import com.caretta.proje.veri.model.OtelIstek;
 import com.caretta.proje.veri.model.OtelOlusturmaCevap;
+import com.caretta.proje.veri.model.PanelOzeti;
 import com.caretta.proje.veri.model.UyumOraniCevap;
 import com.caretta.proje.veri.model.YuvaKaydi;
 import com.caretta.proje.veri.model.YuvaKaydiIstek;
@@ -47,6 +48,11 @@ public interface CarettaApi {
 
     @GET("api/yuva-kayitlari")
     Call<List<YuvaKaydi>> yuvaKayitlariniGetir();
+
+    // MainActivity ana panelinin tek cagrida ihtiyac duydugu tum ozet veri - parametre
+    // gerekmez, token'daki kullaniciya gore backend'de hesaplanir.
+    @GET("api/panel-ozeti")
+    Call<PanelOzeti> panelOzetiGetir();
 
     // Multipart: fotograf dosyasi form-data olarak gonderilir.
     // Backend @RequestParam("fotograf") bekliyor, bu yuzden parca adi "fotograf" olmali.

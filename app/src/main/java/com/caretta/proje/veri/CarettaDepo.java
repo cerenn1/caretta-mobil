@@ -28,6 +28,7 @@ import com.caretta.proje.veri.model.KayitIstek;
 import com.caretta.proje.veri.model.Otel;
 import com.caretta.proje.veri.model.OtelIstek;
 import com.caretta.proje.veri.model.OtelOlusturmaCevap;
+import com.caretta.proje.veri.model.PanelOzeti;
 import com.caretta.proje.veri.model.UyumOraniCevap;
 import com.caretta.proje.veri.model.YuvaKaydi;
 import com.caretta.proje.veri.model.YuvaKaydiIstek;
@@ -223,6 +224,29 @@ public class CarettaDepo {
 
             @Override
             public void onFailure(Call<List<YuvaKaydi>> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // Panel ozeti
+    // ---------------------------------------------------------------------
+
+    /** MainActivity ana paneli icin tek cagrida tum ozet veriyi ceker. */
+    public void panelOzetiGetir(Sonuc<PanelOzeti> sonuc) {
+        api.panelOzetiGetir().enqueue(new Callback<PanelOzeti>() {
+            @Override
+            public void onResponse(Call<PanelOzeti> call, Response<PanelOzeti> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    sonuc.basarili(response.body());
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<PanelOzeti> call, Throwable t) {
                 sonuc.hata(0, AG_HATASI_MESAJI);
             }
         });

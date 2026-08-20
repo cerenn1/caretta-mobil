@@ -1,38 +1,105 @@
 package com.caretta.proje;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.View;
-import android.widget.Button;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 import com.caretta.proje.ekran.GirisActivity;
+import com.caretta.proje.ekran.HaritaActivity;
 import com.caretta.proje.ekran.OtelPanelActivity;
+import com.caretta.proje.ekran.TemelActivity;
 import com.caretta.proje.ekran.YuvaKayitActivity;
-import com.caretta.proje.veri.TokenDepo;
+import com.caretta.proje.veri.CarettaDepo;
+import com.caretta.proje.veri.model.PanelOzeti;
 
 /**
  * Uygulamanin LAUNCHER ekrani ve ayni zamanda yonlendirici: giris yapilmamissa
- * dogrudan GirisActivity'ye gonderir, yapilmissa kullanicinin bilgilerini ve
- * rolune uygun butonlari gosteren ana ekrani acar.
+ * dogrudan GirisActivity'ye gonderir, yapilmissa /api/panel-ozeti'nden gelen tek
+ * cevaba gore kullanicinin hesap bilgilerini, (otel calisaniysa) uyum durumunu ve
+ * yuva kayitlari ozetini gosteren bir ana panel (dashboard) acar.
+ *
+ * Panel verisi HER onStart()'ta yeniden cekilir - ornegin kullanici Otel Kapanis
+ * Panelinde bir kanit yukleyip bu ekrana geri dondugunde, uyum orani eski/bayat
+ * degeriyle degil GUNCEL degeriyle gorunmelidir.
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends TemelActivity {
 
     private static final String ROL_OTEL_CALISANI = "OTEL_CALISANI";
 
-    private TokenDepo tokenDepo;
+    // Uyum orani renk esikleri - backend'deki (KapanisKanitiService) esiklerle AYNI:
+    // >=90 iyi (yesil), 70-90 orta (turuncu), <70 dusuk (kirmizi).
+    private static final double UYUM_ESIK_IYI = 90.0;
+    private static final double UYUM_ESIK_ORTA = 70.0;
+
+    // Backend tarihleri "yyyy-MM-dd" (ISO/LocalDate) formatinda doner, kullaniciya
+    // "gg.aa.yyyy" olarak gosteriyoruz.
+    private static final SimpleDateFormat GIREN_TARIH_FORMATI = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+    private static final SimpleDateFormat GOSTERILEN_TARIH_FORMATI = new SimpleDateFormat("dd.MM.yyyy", Locale.US);
+
+    // Yukleniyor / hata / icerik durumlari
+    private ProgressBar progressBarYukleniyor;
+    private View icerikKapsayici;
+    private View hataKapsayici;
+    private TextView tvHataMesaj;
+    private MaterialButton btnTekrarDene;
+
+    // Hesap karti
+    private TextView tvEmail;
+    private TextView tvRol;
+    private View satirOtelAdi;
+    private TextView tvOtelAdi;
+
+    // Uyum durumu karti
+    private MaterialCardView cardUyumDurumu;
+    private TextView tvUyumOrani;
+    private LinearProgressIndicator progressUyumOrani;
+    private TextView tvUyumDonem;
+    private Chip chipUyumDurum;
+
+    // Yuva kayitlari karti
+    private View grupYuvaDoluDurum;
+    private TextView tvYuvaToplam;
+    private TextView tvYuvaSonKayit;
+    private View grupYuvaBosDurum;
+    private MaterialButton btnIlkKaydiEkle;
+
+    // Hizli erisim
+    private MaterialButton btnYuvaKayitlarim;
+    private MaterialButton btnHaritadaGoster;
+    private View grupUyumHizliErisim;
+    private MaterialButton btnKapanisKanitiYukle;
+    private MaterialButton btnUyumRaporuIndir;
+    private MaterialButton btnCikisYap;
+
+    // onCreate'te giris yapilmadigi icin erkenden GirisActivity'ye yonlendirilip
+    // setContentView hic cagrilmadiysa, onStart'in bos View'lara erisip cokmesini
+    // onlemek icin bu bayrak kullanilir.
+    private boolean viewsHazirMi = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        tokenDepo = new TokenDepo(this);
 
         if (!tokenDepo.girisYapilmisMi()) {
             girisEkraninaGit();
@@ -47,27 +114,242 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        TextView tvEmail = findViewById(R.id.tvEmail);
-        TextView tvRol = findViewById(R.id.tvRol);
-        Button btnYuvaKayitlarim = findViewById(R.id.btnYuvaKayitlarim);
-        Button btnOtelPaneli = findViewById(R.id.btnOtelPaneli);
-        Button btnCikisYap = findViewById(R.id.btnCikisYap);
+        goruntuleriBagla();
+        tiklamaDinleyicileriniAyarla();
+        viewsHazirMi = true;
+    }
 
-        String email = tokenDepo.getEmail();
-        String rol = tokenDepo.getRol();
+    @Override
+    protected void onStart() {
+        super.onStart();
+        // Panel verisi burada, onCreate'te DEGIL, cekilir - boylece ekrana HER
+        // geri donuste (ornegin kapanis kaniti yuklendikten sonra) veri tazelenir.
+        if (viewsHazirMi) {
+            panelVerisiniYukle();
+        }
+    }
 
-        tvEmail.setText(getString(R.string.main_email_etiketi, email != null ? email : ""));
-        tvRol.setText(getString(R.string.main_rol_etiketi, rol != null ? rol : ""));
+    private void goruntuleriBagla() {
+        progressBarYukleniyor = findViewById(R.id.progressBarYukleniyor);
+        icerikKapsayici = findViewById(R.id.icerikKapsayici);
+        hataKapsayici = findViewById(R.id.hataKapsayici);
+        tvHataMesaj = findViewById(R.id.tvHataMesaj);
+        btnTekrarDene = findViewById(R.id.btnTekrarDene);
 
-        // Otel Kapanis Paneli SADECE otel calisani rolundeki kullanicilara gorunur.
-        btnOtelPaneli.setVisibility(ROL_OTEL_CALISANI.equals(rol) ? View.VISIBLE : View.GONE);
+        tvEmail = findViewById(R.id.tvEmail);
+        tvRol = findViewById(R.id.tvRol);
+        satirOtelAdi = findViewById(R.id.satirOtelAdi);
+        tvOtelAdi = findViewById(R.id.tvOtelAdi);
 
+        cardUyumDurumu = findViewById(R.id.cardUyumDurumu);
+        tvUyumOrani = findViewById(R.id.tvUyumOrani);
+        progressUyumOrani = findViewById(R.id.progressUyumOrani);
+        tvUyumDonem = findViewById(R.id.tvUyumDonem);
+        chipUyumDurum = findViewById(R.id.chipUyumDurum);
+
+        grupYuvaDoluDurum = findViewById(R.id.grupYuvaDoluDurum);
+        tvYuvaToplam = findViewById(R.id.tvYuvaToplam);
+        tvYuvaSonKayit = findViewById(R.id.tvYuvaSonKayit);
+        grupYuvaBosDurum = findViewById(R.id.grupYuvaBosDurum);
+        btnIlkKaydiEkle = findViewById(R.id.btnIlkKaydiEkle);
+
+        btnYuvaKayitlarim = findViewById(R.id.btnYuvaKayitlarim);
+        btnHaritadaGoster = findViewById(R.id.btnHaritadaGoster);
+        grupUyumHizliErisim = findViewById(R.id.grupUyumHizliErisim);
+        btnKapanisKanitiYukle = findViewById(R.id.btnKapanisKanitiYukle);
+        btnUyumRaporuIndir = findViewById(R.id.btnUyumRaporuIndir);
+        btnCikisYap = findViewById(R.id.btnCikisYap);
+    }
+
+    private void tiklamaDinleyicileriniAyarla() {
+        btnTekrarDene.setOnClickListener(v -> panelVerisiniYukle());
+
+        // "Yuva Kayitlarim" (hizli erisim) ve "Ilk Kaydini Ekle" (bos durum) AYNI ekrana
+        // gider - YuvaKayitActivity zaten hem ekleme formunu hem listeyi tek ekranda tutuyor.
+        btnIlkKaydiEkle.setOnClickListener(v -> startActivity(new Intent(this, YuvaKayitActivity.class)));
         btnYuvaKayitlarim.setOnClickListener(v -> startActivity(new Intent(this, YuvaKayitActivity.class)));
-        btnOtelPaneli.setOnClickListener(v -> startActivity(new Intent(this, OtelPanelActivity.class)));
+        btnHaritadaGoster.setOnClickListener(v -> startActivity(new Intent(this, HaritaActivity.class)));
+
+        // Kapanis kaniti yukleme VE uyum raporu indirme ikisi de OtelPanelActivity
+        // icinde - o ekran zaten her iki islevi de barindiriyor.
+        btnKapanisKanitiYukle.setOnClickListener(v -> startActivity(new Intent(this, OtelPanelActivity.class)));
+        btnUyumRaporuIndir.setOnClickListener(v -> startActivity(new Intent(this, OtelPanelActivity.class)));
+
         btnCikisYap.setOnClickListener(v -> {
             tokenDepo.temizle();
             girisEkraninaGit();
         });
+    }
+
+    private void panelVerisiniYukle() {
+        hataKapsayici.setVisibility(View.GONE);
+        progressBarYukleniyor.setVisibility(View.VISIBLE);
+
+        // Daha once basariyla yuklenmis veri varsa (icerik zaten gorunurse) ekrandaki
+        // eski veri TAMAMEN gizlenmez, sadece soluklastirilip butonlar devre disi
+        // birakilir - kullanici yenileme surerken yanlislikla bir yere basamaz.
+        boolean dahaOnceYuklenmis = icerikKapsayici.getVisibility() == View.VISIBLE;
+        if (dahaOnceYuklenmis) {
+            icerikKapsayici.setAlpha(0.4f);
+            tiklanabilirleriEtkinlestir(false);
+        } else {
+            icerikKapsayici.setVisibility(View.GONE);
+        }
+
+        CarettaDepo.getInstance(this).panelOzetiGetir(new CarettaDepo.Sonuc<PanelOzeti>() {
+            @Override
+            public void basarili(PanelOzeti veri) {
+                if (!ekranAktifMi()) {
+                    return;
+                }
+                progressBarYukleniyor.setVisibility(View.GONE);
+                icerikKapsayici.setAlpha(1f);
+                icerikKapsayici.setVisibility(View.VISIBLE);
+                tiklanabilirleriEtkinlestir(true);
+                paneliDoldur(veri);
+            }
+
+            @Override
+            public void hata(int httpKodu, String mesaj) {
+                if (!ekranAktifMi()) {
+                    return;
+                }
+                progressBarYukleniyor.setVisibility(View.GONE);
+                if (oturumGecersizseGirisEkraninaYonlendir(httpKodu)) {
+                    return;
+                }
+                // Yarim/bayat veriyle karisiklik olmasin diye hata durumunda icerik
+                // TAMAMEN gizlenir, sadece anlasilir mesaj + "Tekrar Dene" gosterilir.
+                icerikKapsayici.setVisibility(View.GONE);
+                tvHataMesaj.setText(mesaj);
+                hataKapsayici.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    private void tiklanabilirleriEtkinlestir(boolean etkin) {
+        btnIlkKaydiEkle.setEnabled(etkin);
+        btnYuvaKayitlarim.setEnabled(etkin);
+        btnHaritadaGoster.setEnabled(etkin);
+        btnKapanisKanitiYukle.setEnabled(etkin);
+        btnUyumRaporuIndir.setEnabled(etkin);
+        btnCikisYap.setEnabled(etkin);
+    }
+
+    private void paneliDoldur(PanelOzeti veri) {
+        // GUVENLIK: uyum karti/butonlari SADECE backend'in role alani "OTEL_CALISANI"
+        // OLDUGUNDA VE otelId doluysa gosterilir - tek basina role yeterli degildir.
+        boolean otelCalisaniMi = ROL_OTEL_CALISANI.equals(veri.getRole()) && veri.getOtelId() != null;
+
+        tvEmail.setText(getString(R.string.main_email_etiketi, veri.getEmail() != null ? veri.getEmail() : ""));
+        tvRol.setText(getString(R.string.main_rol_etiketi, rolMetni(veri.getRole())));
+
+        if (otelCalisaniMi && !TextUtils.isEmpty(veri.getOtelAdi())) {
+            tvOtelAdi.setText(getString(R.string.main_otel_adi_etiketi, veri.getOtelAdi()));
+            satirOtelAdi.setVisibility(View.VISIBLE);
+        } else {
+            satirOtelAdi.setVisibility(View.GONE);
+        }
+
+        cardUyumDurumu.setVisibility(otelCalisaniMi ? View.VISIBLE : View.GONE);
+        grupUyumHizliErisim.setVisibility(otelCalisaniMi ? View.VISIBLE : View.GONE);
+        if (otelCalisaniMi) {
+            uyumDurumunuDoldur(veri);
+        }
+
+        long toplam = veri.getYuvaKayitToplam();
+        boolean kayitVar = toplam > 0;
+        grupYuvaDoluDurum.setVisibility(kayitVar ? View.VISIBLE : View.GONE);
+        grupYuvaBosDurum.setVisibility(kayitVar ? View.GONE : View.VISIBLE);
+        if (kayitVar) {
+            tvYuvaToplam.setText(getString(R.string.main_yuva_toplam_deger, toplam));
+            tvYuvaSonKayit.setText(getString(
+                    R.string.main_yuva_son_kayit_detay,
+                    tarihGosterimi(veri.getSonYuvaKaydiTarih()),
+                    durumMetni(veri.getSonYuvaKaydiDurum())));
+        }
+    }
+
+    private void uyumDurumunuDoldur(PanelOzeti veri) {
+        double oran = veri.getUyumOrani() != null ? veri.getUyumOrani() : 0.0;
+        int renk = uyumRengi(oran);
+
+        tvUyumOrani.setText(String.format(Locale.US, "%%%.1f", oran));
+        tvUyumOrani.setTextColor(renk);
+
+        int yuzde = (int) Math.round(Math.max(0, Math.min(100, oran)));
+        progressUyumOrani.setIndicatorColor(renk);
+        progressUyumOrani.setProgress(yuzde);
+
+        long donemGun = veri.getDonemGunSayisi() != null ? veri.getDonemGunSayisi() : 0L;
+        long kanitGun = veri.getKanitYuklenenGunSayisi() != null ? veri.getKanitYuklenenGunSayisi() : 0L;
+        tvUyumDonem.setText(getString(
+                R.string.main_uyum_donem_detay,
+                tarihGosterimi(veri.getDonemBaslangic()),
+                tarihGosterimi(veri.getDonemBitis()),
+                donemGun,
+                kanitGun));
+
+        // Bu rozet urunun asil isini hatirlatan en kritik bilgi - bugun kanit
+        // yuklenmediyse dikkat cekici (kirmizi) gosterilir.
+        boolean bugunYuklendi = Boolean.TRUE.equals(veri.getBugunKanitYuklendiMi());
+        chipUyumDurum.setText(bugunYuklendi
+                ? R.string.main_uyum_chip_yuklendi
+                : R.string.main_uyum_chip_bekleniyor);
+        int chipRengi = ContextCompat.getColor(this, bugunYuklendi ? R.color.basari_yesil : R.color.hata_kirmizi);
+        chipUyumDurum.setChipBackgroundColor(ColorStateList.valueOf(chipRengi));
+        chipUyumDurum.setTextColor(Color.WHITE);
+        chipUyumDurum.setChipIconResource(bugunYuklendi ? R.drawable.ic_check_circle : R.drawable.ic_warning);
+        chipUyumDurum.setChipIconTint(ColorStateList.valueOf(Color.WHITE));
+    }
+
+    /** Backend ile AYNI esiklere gore uyum oraninin rengini dondurur (>=90 yesil, 70-90 turuncu, <70 kirmizi). */
+    private int uyumRengi(double oran) {
+        int renkKaynagi;
+        if (oran >= UYUM_ESIK_IYI) {
+            renkKaynagi = R.color.basari_yesil;
+        } else if (oran >= UYUM_ESIK_ORTA) {
+            renkKaynagi = R.color.uyum_orta_turuncu;
+        } else {
+            renkKaynagi = R.color.hata_kirmizi;
+        }
+        return ContextCompat.getColor(this, renkKaynagi);
+    }
+
+    private String rolMetni(String rol) {
+        return ROL_OTEL_CALISANI.equals(rol)
+                ? getString(R.string.main_rol_otel_calisani)
+                : getString(R.string.main_rol_kullanici);
+    }
+
+    private String durumMetni(String durumKodu) {
+        if (durumKodu == null) {
+            return "";
+        }
+        switch (durumKodu) {
+            case "AKTIF":
+                return getString(R.string.main_durum_aktif);
+            case "CIKIS_YAPTI":
+                return getString(R.string.main_durum_cikis_yapti);
+            case "RISK_ALTINDA":
+                return getString(R.string.main_durum_risk_altinda);
+            default:
+                // Backend yeni bir durum kodu eklerse UYGULAMA COKMEZ, ham kodu gosterir.
+                return durumKodu;
+        }
+    }
+
+    /** "yyyy-MM-dd" formatindaki bir tarihi kullaniciya "gg.aa.yyyy" olarak gosterir. Parse edilemezse ham metni doner. */
+    private String tarihGosterimi(String isoTarih) {
+        if (TextUtils.isEmpty(isoTarih)) {
+            return "";
+        }
+        try {
+            Date tarih = GIREN_TARIH_FORMATI.parse(isoTarih);
+            return tarih != null ? GOSTERILEN_TARIH_FORMATI.format(tarih) : isoTarih;
+        } catch (ParseException hata) {
+            return isoTarih;
+        }
     }
 
     private void girisEkraninaGit() {

@@ -12,4 +12,20 @@
     <color name="marker_aktif_yesil">#388E3C</color>
     <color name="marker_risk_kirmizi">#D32F2F</color>
     <color name="marker_cikis_mavi">#1976D2</color>
+
+    <!-- Ana panel (MainActivity) icin deniz/kumsal temali renk paleti - proje kaplumbaga
+         koruma/kiyi turizmi temali oldugu icin deniz mavisi + kumsal ton bir arada kullanildi.
+         Bu renkler themes.xml'de Material3 tema attribute'larina (colorPrimary vb.) baglaniyor -
+         layout dosyalarinda DOGRUDAN bu renkler degil, ?attr/colorPrimary gibi tema referanslari kullanilmali. -->
+    <color name="deniz_mavisi_koyu">#01579B</color>       <!-- colorPrimary: derin deniz mavisi -->
+    <color name="deniz_mavisi_acik">#B3E5EF</color>       <!-- colorPrimaryContainer: acik deniz/gokyuzu mavisi -->
+    <color name="kumsal_bej_koyu">#A9825A</color>         <!-- colorSecondary: kumsal/kahve tonu -->
+    <color name="kumsal_bej_acik">#EFE3C8</color>         <!-- colorSecondaryContainer: acik kumsal bej -->
+    <color name="deniz_arkaplan">#F3EFE3</color>          <!-- android:colorBackground: hafif kumsal beyazi -->
+    <color name="yazi_lacivert">#0F2E38</color>           <!-- colorOnSurface/colorOnBackground: koyu lacivert yazi -->
+    <color name="cizgi_gri_mavi">#D8CFB8</color>          <!-- colorOutline / ilerleme cubugu iz rengi -->
+
+    <!-- Uyum orani "orta" esigi (backend ile AYNI esikler: >=90 yesil, 70-90 turuncu, <70 kirmizi).
+         Yesil/kirmizi icin zaten var olan basari_yesil/hata_kirmizi kullanilir, tutarlilik icin. -->
+    <color name="uyum_orta_turuncu">#EF6C00</color>
 </resources>

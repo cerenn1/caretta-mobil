@@ -13,6 +13,40 @@
     <string name="main_buton_otel_paneli">Otel Kapanis Paneli</string>
     <string name="main_buton_cikis">Cikis Yap</string>
 
+    <!-- MainActivity - hesap karti -->
+    <string name="main_hesap_kart_etiketi">Hesabim</string>
+    <string name="main_otel_adi_etiketi">Otel: %1$s</string>
+    <string name="main_rol_otel_calisani">Otel Calisani</string>
+    <string name="main_rol_kullanici">Kullanici</string>
+
+    <!-- MainActivity - uyum durumu karti -->
+    <string name="main_uyum_durumu_etiketi">Uyum Durumu</string>
+    <string name="main_uyum_donem_detay">%1$s – %2$s · %3$d gunde %4$d gun kanit</string>
+    <string name="main_uyum_chip_yuklendi">Bugun kanit yuklendi</string>
+    <string name="main_uyum_chip_bekleniyor">Bugun kanit bekleniyor</string>
+
+    <!-- MainActivity - yuva kayitlari karti -->
+    <string name="main_yuva_kart_etiketi">Yuva Kayitlari</string>
+    <string name="main_yuva_toplam_deger">Toplam kayit: %1$d</string>
+    <string name="main_yuva_son_kayit_detay">Son kayit: %1$s · %2$s</string>
+    <string name="main_yuva_bos_aciklama">Sahada gozlemledigin yuvalari kaydederek basla.</string>
+    <string name="main_yuva_bos_buton">Ilk Kaydini Ekle</string>
+
+    <!-- MainActivity - hizli erisim bolum basliklari ve butonlari -->
+    <string name="main_bolum_yuva_kayitlari">Yuva Kayitlari</string>
+    <string name="main_bolum_uyum">Uyum</string>
+    <string name="main_bolum_hesap">Hesap</string>
+    <string name="main_buton_kapanis_kaniti_yukle">Kapanis Kaniti Yukle</string>
+    <string name="main_buton_uyum_raporu_indir">Uyum Raporu Indir</string>
+
+    <!-- MainActivity - yuva kaydi durumu okunabilir metinleri (backend kodlariyla eslesir) -->
+    <string name="main_durum_aktif">Aktif</string>
+    <string name="main_durum_cikis_yapti">Cikis Yapti</string>
+    <string name="main_durum_risk_altinda">Risk Altinda</string>
+
+    <!-- MainActivity - yukleme/hata durumlari -->
+    <string name="main_hata_baslik">Panel yuklenemedi</string>
+
     <!-- GirisActivity -->
     <string name="giris_baslik">Giris Yap</string>
     <string name="giris_email_hint">E-posta</string>

@@ -1,8 +1,28 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Base application theme. Deniz/kumsal temali tutarli renk paleti - bkz. colors.xml
+         acikkalamalari. Karanlik tema icin ayri bir override YOK (zorunlu degil), bu yuzden
+         bu degerler DayNight temasinda hem acik hem karanlik modda ayni sekilde uygulanir. -->
     <style name="Base.Theme.CarettaApp" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/deniz_mavisi_koyu</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/deniz_mavisi_acik</item>
+        <item name="colorOnPrimaryContainer">@color/yazi_lacivert</item>
+
+        <item name="colorSecondary">@color/kumsal_bej_koyu</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/kumsal_bej_acik</item>
+        <item name="colorOnSecondaryContainer">@color/yazi_lacivert</item>
+
+        <item name="colorSurface">@color/white</item>
+        <item name="colorOnSurface">@color/yazi_lacivert</item>
+        <item name="colorSurfaceVariant">@color/kumsal_bej_acik</item>
+        <item name="colorOnSurfaceVariant">@color/yazi_lacivert</item>
+        <item name="colorOutline">@color/cizgi_gri_mavi</item>
+
+        <item name="android:colorBackground">@color/deniz_arkaplan</item>
+        <item name="colorOnBackground">@color/yazi_lacivert</item>
+
+        <item name="colorError">@color/hata_kirmizi</item>
     </style>
 
     <style name="Theme.CarettaApp" parent="Base.Theme.CarettaApp" />
