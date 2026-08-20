@@ -58,6 +58,9 @@ public class OtelPanelActivity extends TemelActivity {
     private ProgressBar progressBarYukleniyor;
     private TextView tvYuklemeSonucu;
 
+    // Bu suredan eski gecici dosyalar acilista silinir (bkz. eskiGeciciDosyalariSupur).
+    private static final long ESKI_DOSYA_ESIGI_MS = 24L * 60 * 60 * 1000;
+
     private Long otelId;
     private Uri seciliFotografUri;
 
@@ -123,6 +126,9 @@ public class OtelPanelActivity extends TemelActivity {
                 tvFotoDurum.setText(R.string.otel_panel_foto_secildi);
             }
         }
+
+        // Onceki oturumlardan kalmis olabilecek yuklenmemis kanit fotograflarini temizle.
+        eskiGeciciDosyalariSupur();
 
         // Otel id'si HER ZAMAN kullanicinin kendi hesabina bagli olandan alinir -
         // baska bir otel id'si asla gonderilmez (backend zaten 403 doner ama
@@ -296,6 +302,47 @@ public class OtelPanelActivity extends TemelActivity {
         if (aktifKameraGeciciDosyasi != null) {
             aktifKameraGeciciDosyasi.delete();
             aktifKameraGeciciDosyasi = null;
+        }
+    }
+
+    /**
+     * Onceki oturumlardan kalmis, yuklenmemis kanit fotograflarini siler.
+     *
+     * Sadece BIR GUNDEN eski dosyalara dokunur; boylece ekran donmesi sonrasi
+     * geri yuklenen (saniyeler once cekilmis) aktif dosya yanlislikla silinmez.
+     */
+    private void eskiGeciciDosyalariSupur() {
+        File dizin = new File(getCacheDir(), "kanitlar");
+        File[] dosyalar = dizin.listFiles();
+        if (dosyalar == null) {
+            return;
+        }
+
+        long sinir = System.currentTimeMillis() - ESKI_DOSYA_ESIGI_MS;
+        for (File dosya : dosyalar) {
+            if (dosya.isFile() && dosya.lastModified() < sinir) {
+                dosya.delete();
+            }
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+
+        // DIKKAT: isFinishing() kontrolu SART. onDestroy ekran donmesinde de calisir;
+        // orada dosyayi silersek kullanicinin cektigi fotograf kaybolur (durumu
+        // onSaveInstanceState ile saklayip geri yukluyoruz). Sadece ekran gercekten
+        // kapaniyorsa temizlik yapilir.
+        if (!isFinishing()) {
+            return;
+        }
+
+        // Yuklenmeden ekrandan cikildiysa gecici dosya cache'te birikmesin.
+        kameraGeciciDosyasiniTemizle();
+        if (beklenenCekimDosyasi != null) {
+            beklenenCekimDosyasi.delete();
+            beklenenCekimDosyasi = null;
         }
     }
 
