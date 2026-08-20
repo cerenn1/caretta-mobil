@@ -92,6 +92,10 @@
     <string name="otel_panel_kamera_izni_kalici_reddedildi">Kamera izni kalici olarak reddedildi. Ayarlar\'dan izin verebilir ya da galeriden fotograf secebilirsiniz.</string>
     <string name="otel_panel_kamera_hata">Kamera acilamadi, lutfen galeriden fotograf secin.</string>
     <string name="otel_panel_hata_dosya_buyuk">Fotograf 10MB\'dan buyuk, lutfen daha dusuk cozunurlukte cekin.</string>
+    <string name="otel_panel_rapor_indir">Uyum Raporu Indir</string>
+    <string name="otel_panel_rapor_basarili">Uyum raporu indirildi.</string>
+    <string name="otel_panel_rapor_goruntuleyici_yok">PDF goruntuleyici bulunamadi, raporu paylasabilirsiniz.</string>
+    <string name="otel_panel_rapor_paylas_baslik">Uyum raporunu paylas</string>
 
     <!-- HaritaActivity -->
     <string name="harita_baslik">Yuva Kayitlari Haritasi</string>

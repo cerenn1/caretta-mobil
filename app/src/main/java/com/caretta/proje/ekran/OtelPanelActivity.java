@@ -1,7 +1,9 @@
 package com.caretta.proje.ekran;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
@@ -43,12 +45,17 @@ public class OtelPanelActivity extends TemelActivity {
 
     private static final String DURUM_SECILI_FOTO_URI = "secili_foto_uri";
     private static final String DURUM_AKTIF_KAMERA_DOSYA_YOLU = "aktif_kamera_dosya_yolu";
+    private static final String DURUM_INDIRILEN_RAPOR_DOSYA_YOLU = "indirilen_rapor_dosya_yolu";
 
     private TextView tvUyumOrani;
     private ProgressBar progressBarOran;
     private TextView tvUyumDetay;
     private ProgressBar progressBarUyumYukleniyor;
     private TextView tvUyumHata;
+
+    private Button btnUyumRaporuIndir;
+    private ProgressBar progressBarRaporIndiriliyor;
+    private TextView tvRaporSonucu;
 
     private ImageView ivOnizleme;
     private TextView tvFotoDurum;
@@ -74,6 +81,12 @@ public class OtelPanelActivity extends TemelActivity {
     private File beklenenCekimDosyasi;
     private Uri beklenenCekimUri;
 
+    // Indirilen uyum raporu PDF'i (uygulamanin cache dizininde). Kullanici birden
+    // fazla kez indirirse bir onceki dosya, kamera akisindaki gecici dosya gibi,
+    // silinip yenisiyle degistirilir. Ekran gercekten kapanirken (onDestroy +
+    // isFinishing) de bu dosya temizlenir.
+    private File indirilenRaporDosyasi;
+
     private final ActivityResultLauncher<PickVisualMediaRequest> fotoSeciciLauncher =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::fotografSecildi);
 
@@ -94,6 +107,10 @@ public class OtelPanelActivity extends TemelActivity {
         progressBarUyumYukleniyor = findViewById(R.id.progressBarUyumYukleniyor);
         tvUyumHata = findViewById(R.id.tvUyumHata);
 
+        btnUyumRaporuIndir = findViewById(R.id.btnUyumRaporuIndir);
+        progressBarRaporIndiriliyor = findViewById(R.id.progressBarRaporIndiriliyor);
+        tvRaporSonucu = findViewById(R.id.tvRaporSonucu);
+
         ivOnizleme = findViewById(R.id.ivOnizleme);
         tvFotoDurum = findViewById(R.id.tvFotoDurum);
         btnFotoSec = findViewById(R.id.btnFotoSec);
@@ -105,6 +122,7 @@ public class OtelPanelActivity extends TemelActivity {
         btnFotoSec.setOnClickListener(v -> fotoSeciciyiAc());
         btnFotoCek.setOnClickListener(v -> fotoCekmeyiBaslat());
         btnYukle.setOnClickListener(v -> kanitiYukleDene());
+        btnUyumRaporuIndir.setOnClickListener(v -> uyumRaporuIndirDene());
 
         // Cihazda kamera yoksa (ornegin bazi tabletler/emulator profilleri) buton
         // gizlenir - tiklaninca cokecek bir kamera Intent'i asla baslatilmaz.
@@ -118,6 +136,10 @@ public class OtelPanelActivity extends TemelActivity {
             String kameraDosyaYolu = savedInstanceState.getString(DURUM_AKTIF_KAMERA_DOSYA_YOLU);
             if (kameraDosyaYolu != null) {
                 aktifKameraGeciciDosyasi = new File(kameraDosyaYolu);
+            }
+            String raporDosyaYolu = savedInstanceState.getString(DURUM_INDIRILEN_RAPOR_DOSYA_YOLU);
+            if (raporDosyaYolu != null) {
+                indirilenRaporDosyasi = new File(raporDosyaYolu);
             }
             if (seciliFotografUri != null) {
                 ivOnizleme.setImageURI(seciliFotografUri);
@@ -141,6 +163,7 @@ public class OtelPanelActivity extends TemelActivity {
             tvUyumHata.setVisibility(View.VISIBLE);
             btnFotoSec.setEnabled(false);
             btnFotoCek.setEnabled(false);
+            btnUyumRaporuIndir.setEnabled(false);
             return;
         }
 
@@ -155,6 +178,9 @@ public class OtelPanelActivity extends TemelActivity {
         }
         if (aktifKameraGeciciDosyasi != null) {
             outState.putString(DURUM_AKTIF_KAMERA_DOSYA_YOLU, aktifKameraGeciciDosyasi.getAbsolutePath());
+        }
+        if (indirilenRaporDosyasi != null) {
+            outState.putString(DURUM_INDIRILEN_RAPOR_DOSYA_YOLU, indirilenRaporDosyasi.getAbsolutePath());
         }
     }
 
@@ -306,13 +332,18 @@ public class OtelPanelActivity extends TemelActivity {
     }
 
     /**
-     * Onceki oturumlardan kalmis, yuklenmemis kanit fotograflarini siler.
+     * Onceki oturumlardan kalmis, yuklenmemis kanit fotograflarini VE indirilmis
+     * uyum raporu PDF'lerini siler ("kanitlar/" ve "raporlar/" klasorleri).
      *
      * Sadece BIR GUNDEN eski dosyalara dokunur; boylece ekran donmesi sonrasi
-     * geri yuklenen (saniyeler once cekilmis) aktif dosya yanlislikla silinmez.
+     * geri yuklenen (saniyeler once cekilmis/indirilmis) aktif dosya yanlislikla silinmez.
      */
     private void eskiGeciciDosyalariSupur() {
-        File dizin = new File(getCacheDir(), "kanitlar");
+        eskiGeciciDosyalariSupur(new File(getCacheDir(), "kanitlar"));
+        eskiGeciciDosyalariSupur(new File(getCacheDir(), "raporlar"));
+    }
+
+    private void eskiGeciciDosyalariSupur(File dizin) {
         File[] dosyalar = dizin.listFiles();
         if (dosyalar == null) {
             return;
@@ -343,6 +374,13 @@ public class OtelPanelActivity extends TemelActivity {
         if (beklenenCekimDosyasi != null) {
             beklenenCekimDosyasi.delete();
             beklenenCekimDosyasi = null;
+        }
+
+        // Indirilen uyum raporu da ekran gercekten kapanirken silinir - kamera
+        // gecici dosyasiyla AYNI mantik (bkz. yukaridaki isFinishing() aciklamasi).
+        if (indirilenRaporDosyasi != null) {
+            indirilenRaporDosyasi.delete();
+            indirilenRaporDosyasi = null;
         }
     }
 
@@ -384,6 +422,90 @@ public class OtelPanelActivity extends TemelActivity {
                 tvUyumHata.setVisibility(View.VISIBLE);
             }
         });
+    }
+
+    /**
+     * "Uyum Raporu Indir" butonuna basildiginda cagrilir. Indirme surerken buton
+     * devre disi birakilir, bitince (basarili/hatali) eski haline doner.
+     */
+    private void uyumRaporuIndirDene() {
+        btnUyumRaporuIndir.setEnabled(false);
+        progressBarRaporIndiriliyor.setVisibility(View.VISIBLE);
+        tvRaporSonucu.setVisibility(View.GONE);
+
+        CarettaDepo.getInstance(this).uyumRaporuIndir(otelId, new CarettaDepo.Sonuc<File>() {
+            @Override
+            public void basarili(File dosya) {
+                if (!ekranAktifMi()) {
+                    return;
+                }
+                progressBarRaporIndiriliyor.setVisibility(View.GONE);
+                btnUyumRaporuIndir.setEnabled(true);
+
+                // Onceden indirilmis, artik kullanilmayan bir rapor dosyasi varsa
+                // (kullanici butona birden fazla kez bastiysa) cache'te birikmesin diye silinir.
+                if (indirilenRaporDosyasi != null && !indirilenRaporDosyasi.equals(dosya)) {
+                    indirilenRaporDosyasi.delete();
+                }
+                indirilenRaporDosyasi = dosya;
+
+                raporSonucGoster(getString(R.string.otel_panel_rapor_basarili), true);
+                raporuGoruntulemeyeDene(dosya);
+            }
+
+            @Override
+            public void hata(int httpKodu, String mesaj) {
+                if (!ekranAktifMi()) {
+                    return;
+                }
+                progressBarRaporIndiriliyor.setVisibility(View.GONE);
+                btnUyumRaporuIndir.setEnabled(true);
+                if (oturumGecersizseGirisEkraninaYonlendir(httpKodu)) {
+                    return;
+                }
+                // Ag hatasi / 403 (baska otelin raporu istenirse) / 400 / 500 - hepsi
+                // burada anlasilir bir mesajla gosterilir, COKME olmaz.
+                raporSonucGoster(mesaj, false);
+            }
+        });
+    }
+
+    /**
+     * Indirilen PDF'i sistemin bir PDF goruntuleyicisiyle acmayi dener. Emulatorde/cihazda
+     * PDF goruntuleyici bir uygulama YUKLU OLMAYABILIR - bu durumda ActivityNotFoundException
+     * firlar, biz de UYGULAMAYI COKERTMEDEN kullaniciya paylasim (ACTION_SEND) secenegi
+     * sunariz (ornegin e-posta/Drive/WhatsApp ile raporu baskasina iletebilir).
+     */
+    private void raporuGoruntulemeyeDene(File dosya) {
+        Uri raporUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", dosya);
+
+        Intent goruntuleIntent = new Intent(Intent.ACTION_VIEW);
+        goruntuleIntent.setDataAndType(raporUri, "application/pdf");
+        goruntuleIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        try {
+            startActivity(goruntuleIntent);
+        } catch (ActivityNotFoundException hata) {
+            raporSonucGoster(getString(R.string.otel_panel_rapor_goruntuleyici_yok), true);
+
+            Intent paylasIntent = new Intent(Intent.ACTION_SEND);
+            paylasIntent.setType("application/pdf");
+            paylasIntent.putExtra(Intent.EXTRA_STREAM, raporUri);
+            paylasIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+            try {
+                startActivity(Intent.createChooser(paylasIntent, getString(R.string.otel_panel_rapor_paylas_baslik)));
+            } catch (ActivityNotFoundException paylasimHatasiYok) {
+                // Cihazda paylasim icin de hicbir uygulama yoksa (son derece nadir) yine
+                // COKMEDEN sadece yukaridaki "indirildi" mesaji ekranda kalir.
+            }
+        }
+    }
+
+    private void raporSonucGoster(String mesaj, boolean basarili) {
+        tvRaporSonucu.setText(mesaj);
+        tvRaporSonucu.setTextColor(getColor(basarili ? R.color.basari_yesil : R.color.hata_kirmizi));
+        tvRaporSonucu.setVisibility(View.VISIBLE);
     }
 
     private void kanitiYukleDene() {

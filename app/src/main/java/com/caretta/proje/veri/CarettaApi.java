@@ -14,6 +14,7 @@ import com.caretta.proje.veri.model.YuvaKaydi;
 import com.caretta.proje.veri.model.YuvaKaydiIstek;
 
 import okhttp3.MultipartBody;
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
@@ -21,6 +22,7 @@ import retrofit2.http.Multipart;
 import retrofit2.http.POST;
 import retrofit2.http.Part;
 import retrofit2.http.Path;
+import retrofit2.http.Streaming;
 
 /**
  * Backend'deki REST endpoint'lerinin Retrofit tanimlari. Retrofit bu arayuzden
@@ -54,4 +56,12 @@ public interface CarettaApi {
 
     @GET("api/otel/{id}/uyum-orani")
     Call<UyumOraniCevap> uyumOraniGetir(@Path("id") long otelId);
+
+    // @Streaming ZORUNLU: bu olmadan Retrofit tum PDF govdesini once belleğe
+    // (byte[]) alir, sonra diske yazar - buyuk raporlarda gereksiz bellek
+    // tuketir. @Streaming ile govde dogrudan bir akis (InputStream) olarak
+    // gelir, biz de onu parca parca diske yaziyoruz.
+    @Streaming
+    @GET("api/otel/{id}/uyum-raporu")
+    Call<ResponseBody> uyumRaporuIndir(@Path("id") long otelId);
 }

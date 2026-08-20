@@ -11,8 +11,11 @@ import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -32,6 +35,7 @@ import com.caretta.proje.veri.model.YuvaKaydiIstek;
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -50,6 +54,8 @@ public class CarettaDepo {
     private static final String TAG = "CarettaDepo";
     private static final String AG_HATASI_MESAJI = "Sunucuya baglanilamadi. Backend calisiyor mu?";
     private static final String FOTOGRAF_OKUMA_HATASI_MESAJI = "Fotograf okunamadi, lutfen baska bir gorsel deneyin.";
+    private static final String RAPOR_YAZMA_HATASI_MESAJI = "Rapor indirildi ama diske kaydedilemedi, lutfen tekrar deneyin.";
+    private static final String RAPOR_GECERSIZ_MESAJI = "Sunucudan gecerli bir PDF alinamadi, lutfen tekrar deneyin.";
 
     /**
      * Basit basari/hata callback'i. Ekranlar bunu implement ederek sonucu alir.
@@ -278,6 +284,98 @@ public class CarettaDepo {
                 sonuc.hata(0, AG_HATASI_MESAJI);
             }
         });
+    }
+
+    /**
+     * Otelin uyum raporu PDF'ini indirir ve uygulamanin ozel cache dizinindeki
+     * "raporlar/" klasorune yazar. @Streaming sayesinde govde tek seferde belleğe
+     * alinmadan (InputStream olarak) gelir; biz de onu parca parca diske yaziyoruz -
+     * diske yazma islemi ana thread'i bloklamasin diye dosyaOkumaHavuzu'nda yapilir.
+     * Sunucudan gelen ilk baytlar "%PDF" degilse (ornegin beklenmedik bir HTML/JSON
+     * govde) dosya diske hic yazilmadan anlasilir bir hata ile sonuclanir.
+     */
+    public void uyumRaporuIndir(long otelId, Sonuc<File> sonuc) {
+        api.uyumRaporuIndir(otelId).enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ResponseBody govde = response.body();
+                    dosyaOkumaHavuzu.execute(() -> {
+                        try {
+                            File dosya = pdfDiskeYaz(appContext, govde);
+                            anaThreadHandler.post(() -> sonuc.basarili(dosya));
+                        } catch (GecersizPdfException hata) {
+                            Log.w(TAG, "Sunucudan gecerli bir PDF alinamadi", hata);
+                            anaThreadHandler.post(() -> sonuc.hata(0, RAPOR_GECERSIZ_MESAJI));
+                        } catch (IOException hata) {
+                            Log.w(TAG, "Uyum raporu diske yazilamadi", hata);
+                            anaThreadHandler.post(() -> sonuc.hata(0, RAPOR_YAZMA_HATASI_MESAJI));
+                        }
+                    });
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ResponseBody> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    /**
+     * Govdenin ilk baytlari PDF imzasiyla ("%PDF") baslamiyorsa firlatilir -
+     * boylece beklenmedik bir HTML/JSON govde yanlislikla ".pdf" olarak diske yazilmaz.
+     */
+    private static final class GecersizPdfException extends IOException {
+        GecersizPdfException(String mesaj) {
+            super(mesaj);
+        }
+    }
+
+    /**
+     * ResponseBody'nin akisini uygulamanin cache dizinindeki "raporlar/" klasorune,
+     * sunucudan/kullanicidan gelen degil KENDI uretimimiz olan bir dosya adiyla yazar
+     * (kamera akisinda kapanis kaniti icin uyguladigimiz kuralin aynisi - Content-Disposition
+     * PARSE EDILMEZ). Ilk 4 bayt "%PDF" degilse dosya hic diske yazilmadan hata firlatilir.
+     */
+    private File pdfDiskeYaz(Context context, ResponseBody govde) throws IOException {
+        File dizin = new File(context.getCacheDir(), "raporlar");
+        if (!dizin.exists() && !dizin.mkdirs()) {
+            throw new IOException("Rapor klasoru olusturulamadi.");
+        }
+
+        File dosya = new File(dizin, "uyum-raporu-" + System.currentTimeMillis() + ".pdf");
+
+        try (InputStream girisAkisi = govde.byteStream()) {
+            byte[] ilkBaytlar = new byte[4];
+            int okunanIlk = girisAkisi.read(ilkBaytlar);
+            boolean pdfImzasiVar = okunanIlk == 4
+                    && ilkBaytlar[0] == '%' && ilkBaytlar[1] == 'P'
+                    && ilkBaytlar[2] == 'D' && ilkBaytlar[3] == 'F';
+            if (!pdfImzasiVar) {
+                throw new GecersizPdfException("Sunucudan PDF disinda bir govde geldi.");
+            }
+
+            try (OutputStream cikisAkisi = new FileOutputStream(dosya)) {
+                cikisAkisi.write(ilkBaytlar, 0, okunanIlk);
+                byte[] parca = new byte[8192];
+                int okunanBayt;
+                while ((okunanBayt = girisAkisi.read(parca)) != -1) {
+                    cikisAkisi.write(parca, 0, okunanBayt);
+                }
+            }
+        } catch (IOException hata) {
+            // Yazma sirasinda hata olduysa (ornegin baglanti kesildi) yarim kalan
+            // dosya cache'te birikmesin diye silinir.
+            dosya.delete();
+            throw hata;
+        } finally {
+            govde.close();
+        }
+
+        return dosya;
     }
 
     /**

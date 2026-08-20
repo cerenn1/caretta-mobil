@@ -67,6 +67,30 @@
             android:visibility="gone"
             tools:text="Uyum orani alinamadi" />
 
+        <Button
+            android:id="@+id/btnUyumRaporuIndir"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/otel_panel_rapor_indir" />
+
+        <ProgressBar
+            android:id="@+id/progressBarRaporIndiriliyor"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvRaporSonucu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:visibility="gone"
+            tools:text="Uyum raporu indirildi." />
+
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
