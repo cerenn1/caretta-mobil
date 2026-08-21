@@ -124,6 +124,8 @@ public class OtelPanelActivity extends TemelActivity {
         btnYukle.setOnClickListener(v -> kanitiYukleDene());
         btnUyumRaporuIndir.setOnClickListener(v -> uyumRaporuIndirDene());
 
+        altSekmeyiKur(SEKME_OTEL_PANELI);
+
         // Cihazda kamera yoksa (ornegin bazi tabletler/emulator profilleri) buton
         // gizlenir - tiklaninca cokecek bir kamera Intent'i asla baslatilmaz.
         boolean kameraVar = getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);

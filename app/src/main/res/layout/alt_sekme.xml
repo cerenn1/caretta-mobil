@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Alt sekme cubugu (bottom navigation) - MainActivity, YuvaKayitActivity, HaritaActivity
+    ve OtelPanelActivity layout'larina <include> ile eklenir (kod tekrarini onlemek icin
+    TEK bir dosya). Menu ogeleri BURADA DEGIL, kodda kurulur (bkz. TemelActivity.altSekmeyiKur) -
+    boylece "Otel Paneli" sekmesi SADECE dogru role sahip kullanicida OLUSTURULUR, statik
+    menu + View.GONE ile gizleme YAPILMAZ.
+-->
+<com.google.android.material.bottomnavigation.BottomNavigationView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/bottomNavigationView"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/colorSurface"
+    app:itemIconTint="@color/alt_sekme_renk_secici"
+    app:itemTextColor="@color/alt_sekme_renk_secici"
+    app:labelVisibilityMode="labeled" />

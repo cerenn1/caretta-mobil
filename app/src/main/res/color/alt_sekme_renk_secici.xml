@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    BottomNavigationView ikon/metin rengi: secili (aktif) sekme paletteki ana renk
+    (deniz mavisi), secili olmayan sekmeler soluk gri-mavi.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/deniz_mavisi_koyu" android:state_checked="true" />
+    <item android:color="@color/alt_sekme_pasif" android:state_checked="false" />
+</selector>

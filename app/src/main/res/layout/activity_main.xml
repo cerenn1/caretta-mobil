@@ -4,15 +4,28 @@
     Veri (PanelOzeti) her onStart()'ta MainActivity.java tarafindan tazelenir; bu layout
     sadece uc durumu barindirir: yukleniyor (progressBarYukleniyor), hata (hataKapsayici,
     "Tekrar Dene" butonlu) ve icerik (icerikKapsayici, verinin doldugu tum kartlar/butonlar).
+
+    Kok duzen ConstraintLayout: icerik (scrollAnaIcerik) ustte kayan bolge, alt sekme
+    cubugu (<include> ile alt_sekme.xml) altta SABIT - icerik boylece cubugun altinda
+    KALMAZ, scrollAnaIcerik'in alt sinirini cubugun ustune baglariz.
 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
     tools:context=".MainActivity">
+
+    <ScrollView
+        android:id="@+id/scrollAnaIcerik"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@id/bottomNavigationView"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -462,4 +475,18 @@
             tools:visibility="visible" />
 
     </FrameLayout>
-</ScrollView>
+    </ScrollView>
+
+    <!-- ============================== ALT SEKME CUBUGU ============================== -->
+    <!-- NOT: ConstraintLayout icinde <include> kullanirken layout_width/layout_height
+         BURADA DA (alt_sekme.xml'deki root'un uzerinde OLMASI YETMEZ) belirtilmelidir -
+         aksi halde ConstraintLayout gecerli bir boyut/pozisyon TUREMEZ. -->
+    <include
+        layout="@layout/alt_sekme"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

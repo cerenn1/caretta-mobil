@@ -1,12 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    Kok duzen ConstraintLayout: eski icerik (ScrollView) ustte kalan bolge, alt sekme
+    cubugu (<include> ile alt_sekme.xml) altta SABIT - icerik cubugun altinda KALMAZ.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
-    android:fillViewport="true"
     tools:context=".ekran.OtelPanelActivity">
+
+    <ScrollView
+        android:id="@+id/scrollOtelPanelIcerik"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@id/bottomNavigationView"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -164,4 +177,18 @@
             tools:text="Kapanis kaniti basariyla yuklendi." />
 
     </LinearLayout>
-</ScrollView>
+    </ScrollView>
+
+    <!-- ============================== ALT SEKME CUBUGU ============================== -->
+    <!-- NOT: ConstraintLayout icinde <include> kullanirken layout_width/layout_height
+         BURADA DA (alt_sekme.xml'deki root'un uzerinde OLMASI YETMEZ) belirtilmelidir -
+         aksi halde ConstraintLayout gecerli bir boyut/pozisyon TUREMEZ. -->
+    <include
+        layout="@layout/alt_sekme"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -143,4 +143,11 @@
     <string name="konum_sec_henuz_secilmedi">Haritada bir noktaya dokunun</string>
     <string name="konum_sec_buton_kullan">Bu Konumu Kullan</string>
     <string name="konum_sec_buton_iptal">Iptal</string>
+
+    <!-- Alt sekme cubugu (BottomNavigationView) - etiketler -->
+    <string name="sekme_ana_sayfa">Ana Sayfa</string>
+    <string name="sekme_kayitlarim">Kayitlarim</string>
+    <string name="sekme_harita">Harita</string>
+    <string name="sekme_otel_paneli">Otel Paneli</string>
+    <string name="sekme_hesap">Hesap</string>
 </resources>

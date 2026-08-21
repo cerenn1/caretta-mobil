@@ -66,6 +66,8 @@ public class HaritaActivity extends TemelActivity {
         mapView.setTileSource(TileSourceFactory.MAPNIK);
         mapView.setMultiTouchControls(true);
 
+        altSekmeyiKur(SEKME_HARITA);
+
         kayitlariYukle();
     }
 

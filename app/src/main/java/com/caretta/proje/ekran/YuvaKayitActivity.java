@@ -142,6 +142,8 @@ public class YuvaKayitActivity extends TemelActivity {
         btnHaritadanSec = findViewById(R.id.btnHaritadanSec);
         btnHaritadanSec.setOnClickListener(v -> haritadanSecmeyiBaslat());
 
+        altSekmeyiKur(SEKME_KAYITLARIM);
+
         kayitlariYukle();
     }
 

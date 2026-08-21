@@ -35,6 +35,7 @@ public class TokenDepo {
     private static final String ANAHTAR_EMAIL = "email";
     private static final String ANAHTAR_ROL = "rol";
     private static final String ANAHTAR_OTEL_ID = "otel_id";
+    private static final String ANAHTAR_OTEL_ADI = "otel_adi";
 
     private final SharedPreferences guvenliTercihler;
 
@@ -92,6 +93,21 @@ public class TokenDepo {
             return null;
         }
         return guvenliTercihler.getLong(ANAHTAR_OTEL_ID, -1L);
+    }
+
+    /**
+     * Otel calisaninin bagli oldugu otelin ADI - kaydet(...) girisi/kaydi SIRASINDA degil,
+     * MainActivity panel ozetini ("otelAdi" alani) her cektiginde AYRICA guncellenir
+     * (bkz. MainActivity.paniDoldur). Boylece "Hesap" alt sayfasi gibi baska bir ekrandan
+     * acilan yerlerde EK bir ag istegi atmadan, en son bilinen otel adi yerelden gosterilebilir.
+     */
+    public void guncelleOtelAdi(String otelAdi) {
+        guvenliTercihler.edit().putString(ANAHTAR_OTEL_ADI, otelAdi).apply();
+    }
+
+    /** En son bilinen otel adi - hic panel ozeti cekilmediyse (nadir) null doner. */
+    public String getOtelAdi() {
+        return guvenliTercihler.getString(ANAHTAR_OTEL_ADI, null);
     }
 
     /** Gecerli bir token varsa true doner - ekran acilista buna gore login/ana ekrana yonlendirebilir. */

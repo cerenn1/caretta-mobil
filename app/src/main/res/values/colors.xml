@@ -28,4 +28,9 @@
     <!-- Uyum orani "orta" esigi (backend ile AYNI esikler: >=90 yesil, 70-90 turuncu, <70 kirmizi).
          Yesil/kirmizi icin zaten var olan basari_yesil/hata_kirmizi kullanilir, tutarlilik icin. -->
     <color name="uyum_orta_turuncu">#EF6C00</color>
+
+    <!-- Alt sekme cubugu (BottomNavigationView) - secili olmayan sekmelerin soluk rengi.
+         Aktif sekme icin ayrica bir renk TANIMLANMAZ, mevcut deniz_mavisi_koyu kullanilir
+         (bkz. res/color/alt_sekme_renk_secici.xml). -->
+    <color name="alt_sekme_pasif">#78909C</color>
 </resources>

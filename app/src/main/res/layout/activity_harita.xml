@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    Kok duzen ConstraintLayout: eski icerik (LinearLayout: baslik + harita) ustte kalan
+    bolge, alt sekme cubugu (<include> ile alt_sekme.xml) altta SABIT - harita cubugun
+    altinda KALMAZ.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
-    android:orientation="vertical"
     tools:context=".ekran.HaritaActivity">
+
+    <LinearLayout
+        android:id="@+id/kokIcerikHarita"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toTopOf="@id/bottomNavigationView"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
 
     <TextView
         android:layout_width="match_parent"
@@ -47,4 +62,18 @@
 
     </FrameLayout>
 
-</LinearLayout>
+    </LinearLayout>
+
+    <!-- ============================== ALT SEKME CUBUGU ============================== -->
+    <!-- NOT: ConstraintLayout icinde <include> kullanirken layout_width/layout_height
+         BURADA DA (alt_sekme.xml'deki root'un uzerinde OLMASI YETMEZ) belirtilmelidir -
+         aksi halde ConstraintLayout gecerli bir boyut/pozisyon TUREMEZ. -->
+    <include
+        layout="@layout/alt_sekme"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

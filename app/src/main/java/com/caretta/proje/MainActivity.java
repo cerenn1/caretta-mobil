@@ -116,6 +116,7 @@ public class MainActivity extends TemelActivity {
 
         goruntuleriBagla();
         tiklamaDinleyicileriniAyarla();
+        altSekmeyiKur(SEKME_ANA_SAYFA);
         viewsHazirMi = true;
     }
 
@@ -247,6 +248,10 @@ public class MainActivity extends TemelActivity {
         if (otelCalisaniMi && !TextUtils.isEmpty(veri.getOtelAdi())) {
             tvOtelAdi.setText(getString(R.string.main_otel_adi_etiketi, veri.getOtelAdi()));
             satirOtelAdi.setVisibility(View.VISIBLE);
+            // Otel adi TokenDepo'da AYRICA onbelleklenir - boylece "Hesap" alt sayfasi
+            // (bkz. TemelActivity.hesapAltSayfasiniGoster) baska bir ekrandan acildiginda
+            // EK bir ag istegi atmadan en son bilinen otel adini yerelden gosterebilir.
+            tokenDepo.guncelleOtelAdi(veri.getOtelAdi());
         } else {
             satirOtelAdi.setVisibility(View.GONE);
         }
