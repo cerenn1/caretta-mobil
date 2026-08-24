@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    "Puan ve Rozet" kartina (activity_main.xml - cardPuanRozet) tiklaninca acilan
+    BottomSheetDialog icerigi. TemelActivity.hesapAltSayfasiniGoster() akisinin AKSINE
+    burada AG ISTEGI ATILIR (GET /api/puan-detay) - bu yuzden ProgressBar ile baslar,
+    veri gelince icerik (layoutPuanDetayIcerik) gosterilir, hata olursa tvDetayHata
+    gosterilir. MainActivity.puanDetayiniGoster() tarafindan sisirilip yonetilir.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:text="@string/main_puan_detay_baslik"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <ProgressBar
+        android:id="@+id/progressBarPuanDetay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginVertical="24dp" />
+
+    <TextView
+        android:id="@+id/tvDetayHata"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:gravity="center"
+        android:textColor="@color/hata_kirmizi"
+        android:textSize="14sp"
+        android:visibility="gone"
+        tools:text="Sunucuya baglanilamadi. Backend calisiyor mu?"
+        tools:visibility="visible" />
+
+    <LinearLayout
+        android:id="@+id/layoutPuanDetayIcerik"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:letterSpacing="0.04"
+            android:text="@string/main_puan_detay_toplam_puan_etiketi"
+            android:textAllCaps="true"
+            android:textColor="?attr/colorSecondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvDetayToplamPuan"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            tools:text="50 Puan" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:letterSpacing="0.04"
+            android:text="@string/main_puan_detay_mevcut_rozet_etiketi"
+            android:textAllCaps="true"
+            android:textColor="?attr/colorSecondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipDetayMevcutRozet"
+            style="@style/Widget.Material3.Chip.Assist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:checkable="false"
+            android:clickable="false"
+            android:focusable="false"
+            android:textColor="@color/white"
+            app:chipBackgroundColor="@color/rozet_altin"
+            tools:text="Altin Rozet" />
+
+        <TextView
+            android:id="@+id/tvDetayRozetYok"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/main_puan_detay_rozet_yok"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:letterSpacing="0.04"
+            android:text="@string/main_puan_detay_siradaki_rozet_etiketi"
+            android:textAllCaps="true"
+            android:textColor="?attr/colorSecondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvDetaySiradakiRozet"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="15sp"
+            tools:text="Gumus Rozet icin 15 kayit daha kaldi" />
+
+        <!-- Odul kutusu - SADECE mevcutRozetOdulu doluysa gorunur. -->
+        <LinearLayout
+            android:id="@+id/layoutDetayOdulKutusu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="@color/kumsal_bej_acik"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/tvDetayOdul"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/yazi_lacivert"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                tools:text="🎁 Odulun: Partner otelde %5 indirim kodu" />
+
+            <TextView
+                android:id="@+id/tvDetayOdulTeslim"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/yazi_lacivert"
+                android:textSize="13sp"
+                tools:text="Bu odulu hak ettin! Bu ekranin goruntusunu otel/proje yoneticinle paylasarak talep edebilirsin." />
+
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="20dp"
+            android:background="?attr/colorOutline" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/main_puan_detay_aciklama"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp" />
+
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnDetayKapat"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="@string/main_puan_detay_kapat_buton" />
+
+</LinearLayout>

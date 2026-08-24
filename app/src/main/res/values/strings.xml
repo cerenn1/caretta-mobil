@@ -52,6 +52,20 @@
     <string name="main_rozet_altin">Altin Rozet</string>
     <string name="main_rozet_tesvik">Henuz rozet yok, %1$d kayit kaldi</string>
 
+    <!-- MainActivity - "Puan ve Rozet" kartina tiklaninca acilan detay alt sayfasi
+         (GET /api/puan-detay) - web tarafindaki (frontend/script.js puanDetayHtmlUret)
+         AYNI icerigin mobil karsiligi. -->
+    <string name="main_puan_detay_baslik">Puan ve Rozet Detayi</string>
+    <string name="main_puan_detay_toplam_puan_etiketi">Toplam Puan</string>
+    <string name="main_puan_detay_mevcut_rozet_etiketi">Mevcut Rozet</string>
+    <string name="main_puan_detay_siradaki_rozet_etiketi">Siradaki Rozet</string>
+    <string name="main_puan_detay_rozet_yok">Henuz yok</string>
+    <string name="main_puan_detay_siradaki_rozet_detay">%1$s icin %2$d kayit daha kaldi</string>
+    <string name="main_puan_detay_ust_seviye">En ust seviyeye ulastin 🎉</string>
+    <string name="main_puan_detay_odul_etiketi">🎁 Odulun: %1$s</string>
+    <string name="main_puan_detay_kapat_buton">Kapat</string>
+    <string name="main_puan_detay_aciklama">Puan nasil kazanilir: yuva/gozlem kaydi eklemek +10 puan, konumu haritadan secmek +5 bonus kazandirir. Otel calisanlari icin gunluk kapanis kaniti fotografi yuklemek +5 puan kazandirir. Rozetler toplam yuva kaydi sayisina gore otomatik verilir: Bronz 5, Gumus 20, Altin 50 kayit.</string>
+
     <!-- MainActivity - yukleme/hata durumlari -->
     <string name="main_hata_baslik">Panel yuklenemedi</string>
 

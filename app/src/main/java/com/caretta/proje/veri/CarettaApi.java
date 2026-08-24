@@ -10,6 +10,7 @@ import com.caretta.proje.veri.model.Otel;
 import com.caretta.proje.veri.model.OtelIstek;
 import com.caretta.proje.veri.model.OtelOlusturmaCevap;
 import com.caretta.proje.veri.model.PanelOzeti;
+import com.caretta.proje.veri.model.PuanDetay;
 import com.caretta.proje.veri.model.UyumOraniCevap;
 import com.caretta.proje.veri.model.YuvaKaydi;
 import com.caretta.proje.veri.model.YuvaKaydiIstek;
@@ -53,6 +54,11 @@ public interface CarettaApi {
     // gerekmez, token'daki kullaniciya gore backend'de hesaplanir.
     @GET("api/panel-ozeti")
     Call<PanelOzeti> panelOzetiGetir();
+
+    // "Puan ve Rozet" kartina tiklaninca acilan detay alt sayfasi icin - parametre
+    // gerekmez, token'daki kullaniciya gore backend'de hesaplanir.
+    @GET("api/puan-detay")
+    Call<PuanDetay> puanDetayGetir();
 
     // Multipart: fotograf dosyasi form-data olarak gonderilir.
     // Backend @RequestParam("fotograf") bekliyor, bu yuzden parca adi "fotograf" olmali.

@@ -15,6 +15,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
@@ -32,6 +33,7 @@ import com.caretta.proje.ekran.TemelActivity;
 import com.caretta.proje.ekran.YuvaKayitActivity;
 import com.caretta.proje.veri.CarettaDepo;
 import com.caretta.proje.veri.model.PanelOzeti;
+import com.caretta.proje.veri.model.PuanDetay;
 
 /**
  * Uygulamanin LAUNCHER ekrani ve ayni zamanda yonlendirici: giris yapilmamissa
@@ -85,9 +87,15 @@ public class MainActivity extends TemelActivity {
     private MaterialButton btnIlkKaydiEkle;
 
     // Puan ve rozet karti - TUM kullanicilar icin gorunur (role bagli degil).
+    private MaterialCardView cardPuanRozet;
     private TextView tvToplamPuan;
     private Chip chipRozet;
     private TextView tvRozetTesvik;
+
+    // "Puan ve Rozet" kartina tiklaninca acilan detay alt sayfasi - Activity yok
+    // edilirken kapatilmasi icin (TemelActivity.hesapAltSayfasi ile AYNI mantik)
+    // alan olarak saklanir, aksi halde "WindowLeaked" hatasi olusur.
+    private BottomSheetDialog puanDetayAltSayfasi;
 
     // Hizli erisim
     private MaterialButton btnYuvaKayitlarim;
@@ -135,6 +143,17 @@ public class MainActivity extends TemelActivity {
         }
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Ekran donerken/kapanirken acik kalan alt sayfa pencere sizintisina yol acar -
+        // TemelActivity.onDestroy()'daki hesapAltSayfasi temizligiyle AYNI mantik.
+        if (puanDetayAltSayfasi != null && puanDetayAltSayfasi.isShowing()) {
+            puanDetayAltSayfasi.dismiss();
+        }
+        puanDetayAltSayfasi = null;
+    }
+
     private void goruntuleriBagla() {
         progressBarYukleniyor = findViewById(R.id.progressBarYukleniyor);
         icerikKapsayici = findViewById(R.id.icerikKapsayici);
@@ -159,6 +178,7 @@ public class MainActivity extends TemelActivity {
         grupYuvaBosDurum = findViewById(R.id.grupYuvaBosDurum);
         btnIlkKaydiEkle = findViewById(R.id.btnIlkKaydiEkle);
 
+        cardPuanRozet = findViewById(R.id.cardPuanRozet);
         tvToplamPuan = findViewById(R.id.tvToplamPuan);
         chipRozet = findViewById(R.id.chipRozet);
         tvRozetTesvik = findViewById(R.id.tvRozetTesvik);
@@ -173,6 +193,8 @@ public class MainActivity extends TemelActivity {
 
     private void tiklamaDinleyicileriniAyarla() {
         btnTekrarDene.setOnClickListener(v -> panelVerisiniYukle());
+
+        cardPuanRozet.setOnClickListener(v -> puanDetayiniGoster());
 
         // "Yuva Kayitlarim" (hizli erisim) ve "Ilk Kaydini Ekle" (bos durum) AYNI ekrana
         // gider - YuvaKayitActivity zaten hem ekleme formunu hem listeyi tek ekranda tutuyor.
@@ -313,6 +335,99 @@ public class MainActivity extends TemelActivity {
                 tvRozetTesvik.setVisibility(View.GONE);
             }
         }
+    }
+
+    /**
+     * "Puan ve Rozet" kartina tiklaninca acilan detay alt sayfasini (BottomSheetDialog)
+     * gosterir. TemelActivity.hesapAltSayfasiniGoster() akisinin AKSINE burada bir AG
+     * ISTEGI atilir (GET /api/puan-detay) - bu yuzden dialog ONCE ProgressBar ile
+     * gosterilir, veri gelince icerik doldurulur.
+     */
+    private void puanDetayiniGoster() {
+        // Diyalog ALAN olarak saklanir (bkz. onDestroy) - aksi halde Activity yok
+        // edilirken (ornegin ekran donduruldugunde) diyalogu kapatacak hicbir
+        // mekanizma olmaz ve "WindowLeaked" hatasi olusur.
+        puanDetayAltSayfasi = new BottomSheetDialog(this);
+        final BottomSheetDialog dialog = puanDetayAltSayfasi;
+        View view = getLayoutInflater().inflate(R.layout.puan_detay_alt_sayfa, null);
+        dialog.setContentView(view);
+
+        ProgressBar progressBarPuanDetay = view.findViewById(R.id.progressBarPuanDetay);
+        TextView tvDetayHata = view.findViewById(R.id.tvDetayHata);
+        View layoutPuanDetayIcerik = view.findViewById(R.id.layoutPuanDetayIcerik);
+        TextView tvDetayToplamPuan = view.findViewById(R.id.tvDetayToplamPuan);
+        Chip chipDetayMevcutRozet = view.findViewById(R.id.chipDetayMevcutRozet);
+        TextView tvDetayRozetYok = view.findViewById(R.id.tvDetayRozetYok);
+        TextView tvDetaySiradakiRozet = view.findViewById(R.id.tvDetaySiradakiRozet);
+        View layoutDetayOdulKutusu = view.findViewById(R.id.layoutDetayOdulKutusu);
+        TextView tvDetayOdul = view.findViewById(R.id.tvDetayOdul);
+        TextView tvDetayOdulTeslim = view.findViewById(R.id.tvDetayOdulTeslim);
+        MaterialButton btnDetayKapat = view.findViewById(R.id.btnDetayKapat);
+
+        btnDetayKapat.setOnClickListener(v -> dialog.dismiss());
+
+        dialog.show();
+
+        CarettaDepo.getInstance(this).puanDetayGetir(new CarettaDepo.Sonuc<PuanDetay>() {
+            @Override
+            public void basarili(PuanDetay veri) {
+                if (!ekranAktifMi()) {
+                    return;
+                }
+                progressBarPuanDetay.setVisibility(View.GONE);
+                layoutPuanDetayIcerik.setVisibility(View.VISIBLE);
+
+                long toplamPuan = veri.getToplamPuan() != null ? veri.getToplamPuan() : 0L;
+                tvDetayToplamPuan.setText(getString(R.string.main_puan_deger, toplamPuan));
+
+                String rozet = veri.getRozet();
+                if (rozet != null) {
+                    chipDetayMevcutRozet.setVisibility(View.VISIBLE);
+                    tvDetayRozetYok.setVisibility(View.GONE);
+                    chipDetayMevcutRozet.setText(rozetMetni(rozet));
+                    chipDetayMevcutRozet.setChipBackgroundColor(ColorStateList.valueOf(rozetRengi(rozet)));
+                } else {
+                    chipDetayMevcutRozet.setVisibility(View.GONE);
+                    tvDetayRozetYok.setVisibility(View.VISIBLE);
+                }
+
+                String sonrakiRozet = veri.getSonrakiRozet();
+                Long kalanKayit = veri.getSonrakiRozeteKalanKayit();
+                if (sonrakiRozet != null && kalanKayit != null) {
+                    tvDetaySiradakiRozet.setText(getString(
+                            R.string.main_puan_detay_siradaki_rozet_detay,
+                            rozetMetni(sonrakiRozet),
+                            kalanKayit));
+                } else {
+                    // sonrakiRozet null gelmisse kullanici zaten en ust seviyede (ALTIN) demektir.
+                    tvDetaySiradakiRozet.setText(R.string.main_puan_detay_ust_seviye);
+                }
+
+                String mevcutRozetOdulu = veri.getMevcutRozetOdulu();
+                if (!TextUtils.isEmpty(mevcutRozetOdulu)) {
+                    layoutDetayOdulKutusu.setVisibility(View.VISIBLE);
+                    tvDetayOdul.setText(getString(R.string.main_puan_detay_odul_etiketi, mevcutRozetOdulu));
+                    String odulTeslimBilgisi = veri.getOdulTeslimBilgisi();
+                    tvDetayOdulTeslim.setText(odulTeslimBilgisi != null ? odulTeslimBilgisi : "");
+                } else {
+                    layoutDetayOdulKutusu.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void hata(int httpKodu, String mesaj) {
+                if (!ekranAktifMi()) {
+                    return;
+                }
+                progressBarPuanDetay.setVisibility(View.GONE);
+                if (oturumGecersizseGirisEkraninaYonlendir(httpKodu)) {
+                    dialog.dismiss();
+                    return;
+                }
+                tvDetayHata.setText(mesaj);
+                tvDetayHata.setVisibility(View.VISIBLE);
+            }
+        });
     }
 
     /** Backend'den gelen rozet kodunu ("BRONZ"/"GUMUS"/"ALTIN") okunabilir metne cevirir. */

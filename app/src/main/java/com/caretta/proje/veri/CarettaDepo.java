@@ -29,6 +29,7 @@ import com.caretta.proje.veri.model.Otel;
 import com.caretta.proje.veri.model.OtelIstek;
 import com.caretta.proje.veri.model.OtelOlusturmaCevap;
 import com.caretta.proje.veri.model.PanelOzeti;
+import com.caretta.proje.veri.model.PuanDetay;
 import com.caretta.proje.veri.model.UyumOraniCevap;
 import com.caretta.proje.veri.model.YuvaKaydi;
 import com.caretta.proje.veri.model.YuvaKaydiIstek;
@@ -247,6 +248,29 @@ public class CarettaDepo {
 
             @Override
             public void onFailure(Call<PanelOzeti> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // Puan detayi
+    // ---------------------------------------------------------------------
+
+    /** "Puan ve Rozet" kartina tiklaninca acilan detay alt sayfasi icin puan/rozet detayini ceker. */
+    public void puanDetayGetir(Sonuc<PuanDetay> sonuc) {
+        api.puanDetayGetir().enqueue(new Callback<PuanDetay>() {
+            @Override
+            public void onResponse(Call<PuanDetay> call, Response<PuanDetay> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    sonuc.basarili(response.body());
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<PuanDetay> call, Throwable t) {
                 sonuc.hata(0, AG_HATASI_MESAJI);
             }
         });
