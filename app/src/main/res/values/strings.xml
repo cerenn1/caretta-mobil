@@ -89,22 +89,20 @@
 
     <!-- YuvaKayitActivity -->
     <string name="yuva_baslik">Yuva Kayitlarim</string>
-    <string name="yuva_enlem_hint">Enlem (Latitude)</string>
-    <string name="yuva_boylam_hint">Boylam (Longitude)</string>
     <string name="yuva_tarih_etiketi">Tarih</string>
     <string name="yuva_durum_etiketi">Durum</string>
     <string name="yuva_notlar_hint">Notlar (opsiyonel)</string>
     <string name="yuva_buton_ekle">Kaydi Ekle</string>
     <string name="yuva_liste_baslik">Kayitlarim</string>
     <string name="yuva_bos_liste">Henuz kayit yok</string>
-    <string name="yuva_hata_enlem_boylam_bos">Lutfen enlem ve boylam girin.</string>
-    <string name="yuva_hata_enlem_boylam_gecersiz">Enlem ve boylam gecerli birer sayi olmalidir.</string>
-    <string name="yuva_buton_konum_al">Konumumu Al</string>
-    <string name="yuva_konum_izin_reddedildi">Konum izni verilmedi, koordinatlari elle girebilirsiniz.</string>
-    <string name="yuva_konum_izin_kalici_reddedildi">Konum izni kalici olarak reddedildi. Ayarlar\'dan izin verebilir ya da koordinatlari elle girebilirsiniz.</string>
-    <string name="yuva_konum_alinamadi">Konum alinamadi. GPS acik mi? Koordinatlari elle girebilirsiniz.</string>
     <string name="yuva_buton_haritada_goster">Haritada Goster</string>
-    <string name="yuva_buton_haritadan_sec">Haritadan Sec</string>
+
+    <!-- YuvaKayitActivity - konum artik SADECE haritadan seciliyor (elle enlem/boylam
+         girisi ve ayri "Konumumu Al"/"Haritadan Sec" butonlari kaldirildi). -->
+    <string name="yuva_konum_baslik">Konum</string>
+    <string name="yuva_konum_belirleniyor">Konum belirleniyor…</string>
+    <string name="yuva_konum_secili_etiket">Secili konum:</string>
+    <string name="yuva_hata_konum_yok">Konum henuz belirlenemedi.</string>
 
     <string-array name="durum_secenekleri">
         <item>Aktif</item>
@@ -149,12 +147,6 @@
     <string name="harita_bos_liste">Henuz haritada gosterilecek kayit yok.</string>
     <string name="harita_not_yok">Not yok</string>
     <string name="harita_ogesi_tarih_durum">Tarih: %1$s — Durum: %2$s</string>
-
-    <!-- KonumSecActivity -->
-    <string name="konum_sec_yonerge">Yuvanin konumunu haritada isaretleyin</string>
-    <string name="konum_sec_henuz_secilmedi">Haritada bir noktaya dokunun</string>
-    <string name="konum_sec_buton_kullan">Bu Konumu Kullan</string>
-    <string name="konum_sec_buton_iptal">Iptal</string>
 
     <!-- Alt sekme cubugu (BottomNavigationView) - etiketler -->
     <string name="sekme_ana_sayfa">Ana Sayfa</string>

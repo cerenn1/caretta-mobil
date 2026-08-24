@@ -40,77 +40,31 @@
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilEnlem"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etEnlem"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/yuva_enlem_hint"
-                    android:inputType="numberSigned|numberDecimal" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilBoylam"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etBoylam"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/yuva_boylam_hint"
-                    android:inputType="numberSigned|numberDecimal" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/btnKonumAl"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="4dp"
-                    android:layout_weight="1"
-                    android:text="@string/yuva_buton_konum_al" />
-
-                <Button
-                    android:id="@+id/btnHaritadanSec"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:text="@string/yuva_buton_haritadan_sec" />
-
-            </LinearLayout>
-
-            <ProgressBar
-                android:id="@+id/progressBarKonum"
+            <!-- Konum artik SADECE haritadan seciliyor: elle enlem/boylam girisi yok,
+                 ayri "Konumumu Al"/"Haritadan Sec" butonlari yok - harita form acilir
+                 acilmaz dogrudan gorunur ve varsayilan (ya da GPS'ten alinan) bir
+                 isaretciyle hazir gelir (bkz. YuvaKayitActivity.onCreate). -->
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="8dp"
-                android:visibility="gone" />
+                android:text="@string/yuva_konum_baslik" />
+
+            <org.osmdroid.views.MapView
+                android:id="@+id/mapViewKonumSecici"
+                android:layout_width="match_parent"
+                android:layout_height="260dp"
+                android:layout_marginTop="4dp" />
 
             <TextView
-                android:id="@+id/tvKonumDurum"
+                android:id="@+id/tvSeciliKonum"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColor="@color/hata_kirmizi"
-                android:visibility="gone"
-                tools:text="Konum alinamadi. GPS acik mi? Koordinatlari elle girebilirsiniz." />
+                android:background="@color/deniz_mavisi_acik"
+                android:gravity="center"
+                android:padding="12dp"
+                android:text="@string/yuva_konum_belirleniyor"
+                android:textColor="@color/yazi_lacivert"
+                tools:text="Secili konum: 36.891463, 30.709534" />
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilTarih"

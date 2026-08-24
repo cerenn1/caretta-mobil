@@ -5,13 +5,11 @@ import android.annotation.SuppressLint;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
 import android.location.Location;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.Editable;
-import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -19,13 +17,19 @@ import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
-import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import org.osmdroid.events.MapEventsReceiver;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.MapEventsOverlay;
+import org.osmdroid.views.overlay.Marker;
 
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
@@ -46,6 +50,12 @@ import com.caretta.proje.veri.model.YuvaKaydiIstek;
 /**
  * Kullanicinin yuva/gozlem kayitlarini eklemesini ve listelemesini saglayan ekran.
  * Ustte ekleme formu, altta RecyclerView ile mevcut kayitlarin listesi bulunur.
+ *
+ * Konum SADECE haritadan seciliyor: form acilir acilmaz harita dogrudan gorunur
+ * (ayri bir "baslat" butonu yok), varsayilan olarak Antalya civarina odaklanip bir
+ * isaretciyle gelir, ardindan konum izni varsa/verilirse GERCEK konuma tasinir.
+ * Kullanici her zaman haritaya dokunarak isaretciyi istedigi yere kaydirabilir.
+ * Bu davranis, web tarafindaki (Leaflet) esdeger degisiklikle BIREBIR aynidir.
  */
 public class YuvaKayitActivity extends TemelActivity {
 
@@ -56,12 +66,22 @@ public class YuvaKayitActivity extends TemelActivity {
     // Backend LocalDate bekliyor - format sabit "yyyy-MM-dd" olmali.
     private static final SimpleDateFormat TARIH_FORMATI = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
-    // getCurrentLocation sinyal yoksa cok uzun surebilir - kullanici sonsuza kadar
-    // beklemesin diye 20 saniye sonra istek iptal edilip anlasilir bir hata gosterilir.
-    private static final long KONUM_ZAMAN_ASIMI_MS = 20_000L;
+    // Formda gecerli bir koordinat olmadigi (ilk acilis) durumunda haritanin varsayilan
+    // olarak odaklanacagi merkez (Antalya civari) ve zoom seviyesi - KonumSecActivity'de
+    // kullanilan degerlerle AYNI.
+    private static final double VARSAYILAN_ENLEM = 36.89;
+    private static final double VARSAYILAN_BOYLAM = 30.71;
+    private static final double VARSAYILAN_ZOOM = 12.0;
 
-    private EditText etEnlem;
-    private EditText etBoylam;
+    // Bilinen (GPS'ten alinan ya da kullanicinin dokundugu) tek bir noktaya odaklanirken
+    // kullanilacak zoom seviyesi.
+    private static final double SECILI_NOKTA_ZOOM = 15.0;
+
+    // Bu ekran acilir acilmaz (kullanici bir seye tiklamadan) sessizce GPS denedigi icin
+    // kisa bir zaman asimi kullanilir - sure dolunca hicbir hata mesaji GOSTERILMEZ,
+    // harita zaten Antalya varsayilaninda gorunur durumdadir.
+    private static final long KONUM_ZAMAN_ASIMI_MS = 8_000L;
+
     private EditText etTarih;
     private Spinner spinnerDurum;
     private EditText etNotlar;
@@ -75,12 +95,21 @@ public class YuvaKayitActivity extends TemelActivity {
     private RecyclerView recyclerViewKayitlar;
     private YuvaKaydiAdapter adapter;
 
-    private Button btnKonumAl;
-    private ProgressBar progressBarKonum;
-    private TextView tvKonumDurum;
-
     private Button btnHaritadaGoster;
-    private Button btnHaritadanSec;
+
+    private MapView mapViewKonumSecici;
+    private TextView tvSeciliKonum;
+
+    // Haritada secilen noktayi gosteren TEK isaretci - yeni bir dokunusta yeni isaretci
+    // EKLENMEZ, mevcut olanin konumu guncellenir (haritada isaretci birikmesin).
+    private Marker secimIsaretcisi;
+
+    private Double seciliEnlem;
+    private Double seciliBoylam;
+
+    // Kullanici haritaya (GPS sonucu gelmeden ONCE) zaten dokunduysa, gec gelen GPS
+    // sonucu bu secimi EZMEMELI - bkz. konumAlindi().
+    private boolean kullaniciHaritayaDokunduMu = false;
 
     private FusedLocationProviderClient konumIstemcisi;
     private CancellationTokenSource iptalTokenKaynagi;
@@ -88,57 +117,26 @@ public class YuvaKayitActivity extends TemelActivity {
     private Runnable zamanAsimiRunnable;
 
     // FINE veya COARSE'dan en az biri verilirse konum alma denenir; ikisi de reddedilirse
-    // kullaniciya cokme olmadan anlasilir bir mesaj gosterilir, elle giris calismaya devam eder.
+    // (ya da hata olursa) UYGULAMA COKMEZ, harita sessizce Antalya varsayilaninda kalir.
     private final ActivityResultLauncher<String[]> konumIzniLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(), this::konumIzinSonucuGeldi);
-
-    // "Haritadan Sec" butonuyla acilan KonumSecActivity'nin sonucunu (secilen enlem/boylam
-    // ya da iptal) alir - KonumSecActivity kendi ekraninda setResult(...) ile doner.
-    private final ActivityResultLauncher<Intent> konumSecLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(), this::konumSecSonucuGeldi);
 
     private final Calendar seciliTarihTakvimi = Calendar.getInstance();
     private String seciliTarihStr;
 
-    // Bu kayittaki konumun "Haritadan Sec" ile mi belirlendigini tutar - backend bu
-    // bilgiye gore +5 bonus puan veriyor (bkz. kaydiEkleDene). GPS ya da elle giriste
-    // false'a donmelidir, sadece haritadan basariyla secim yapildiginda true olur.
-    private boolean sonKonumHaritadanSecildiMi = false;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // OSMDroid kurulumu HaritaActivity ile ORTAK - bkz. HaritaKurulum. setContentView(...)
+        // CAGRILMADAN ONCE cagrilmalidir, aksi halde tile sunuculari 403 doner.
+        HaritaKurulum.baslat(this);
+
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_yuva_kayit);
 
-        etEnlem = findViewById(R.id.etEnlem);
-        etBoylam = findViewById(R.id.etBoylam);
         etTarih = findViewById(R.id.etTarih);
         spinnerDurum = findViewById(R.id.spinnerDurum);
         etNotlar = findViewById(R.id.etNotlar);
         progressBarEkleme = findViewById(R.id.progressBarEkleme);
-
-        // Kullanici enlem/boylami ELLE degistirirse (haritadan secim ya da GPS sonrasi
-        // bile olsa) bonus puan bayragi sifirlanmali - aksi halde haritadan secip sonra
-        // elle duzenleyen kullanici yanlislikla bonus almaya devam eder. NOT: asagida
-        // konumSecSonucuGeldi/konumAlindi icindeki setText(...) cagrilari da bu
-        // TextWatcher'i tetikler - o metodlarda setText'ten SONRA bayrak degeri tekrar
-        // atanarak TextWatcher'in bu yanlis sifirlamasinin uzerine yazilir.
-        TextWatcher elleDuzenlemeTextWatcher = new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                sonKonumHaritadanSecildiMi = false;
-            }
-        };
-        etEnlem.addTextChangedListener(elleDuzenlemeTextWatcher);
-        etBoylam.addTextChangedListener(elleDuzenlemeTextWatcher);
         btnEkle = findViewById(R.id.btnEkle);
         tvHataEkleme = findViewById(R.id.tvHataEkleme);
 
@@ -147,11 +145,12 @@ public class YuvaKayitActivity extends TemelActivity {
         tvBosListe = findViewById(R.id.tvBosListe);
         recyclerViewKayitlar = findViewById(R.id.recyclerViewKayitlar);
 
-        btnKonumAl = findViewById(R.id.btnKonumAl);
-        progressBarKonum = findViewById(R.id.progressBarKonum);
-        tvKonumDurum = findViewById(R.id.tvKonumDurum);
+        mapViewKonumSecici = findViewById(R.id.mapViewKonumSecici);
+        tvSeciliKonum = findViewById(R.id.tvSeciliKonum);
+        // konumIstemcisi, konumSeciciyiKur() ICINDE (konumAlmayaBasla -> konumuAl uzerinden)
+        // KULLANILDIGI icin buradan ONCE atanmis olmasi SART - aksi halde NullPointerException.
         konumIstemcisi = LocationServices.getFusedLocationProviderClient(this);
-        btnKonumAl.setOnClickListener(v -> konumAlmayiBaslat());
+        konumSeciciyiKur();
 
         // Tarih alani varsayilan olarak bugun - kullanici tiklarsa DatePickerDialog acilir.
         seciliTarihStr = TARIH_FORMATI.format(seciliTarihTakvimi.getTime());
@@ -169,63 +168,173 @@ public class YuvaKayitActivity extends TemelActivity {
         btnHaritadaGoster = findViewById(R.id.btnHaritadaGoster);
         btnHaritadaGoster.setOnClickListener(v -> startActivity(new Intent(this, HaritaActivity.class)));
 
-        btnHaritadanSec = findViewById(R.id.btnHaritadanSec);
-        btnHaritadanSec.setOnClickListener(v -> haritadanSecmeyiBaslat());
-
         altSekmeyiKur(SEKME_KAYITLARIM);
 
         kayitlariYukle();
     }
 
     /**
-     * "Haritadan Sec" butonuna basildiginda KonumSecActivity'yi acar. Formda ZATEN gecerli
-     * bir enlem/boylam varsa (harita orada acilip kullanici onceki secimini duzeltebilsin
-     * diye) Intent extra olarak gonderilir - formda harf/bos gibi gecersiz bir deger varsa
-     * NumberFormatException riskine girmeden extra HIC gonderilmez.
+     * Konum secici haritayi kurar: once Antalya varsayilanina odaklanip bir isaretci
+     * yerlestirir (kullanici hic dokunmasa bile HER ZAMAN gecerli bir konum olsun diye),
+     * sonra konum izni varsa/verilirse GERCEK konuma tasimayi dener.
      */
-    private void haritadanSecmeyiBaslat() {
-        Intent intent = new Intent(this, KonumSecActivity.class);
+    private void konumSeciciyiKur() {
+        mapViewKonumSecici.setTileSource(TileSourceFactory.MAPNIK);
+        mapViewKonumSecici.setMultiTouchControls(true);
 
-        String enlemStr = etEnlem.getText().toString().trim();
-        String boylamStr = etBoylam.getText().toString().trim();
-        try {
-            double enlem = Double.parseDouble(enlemStr);
-            double boylam = Double.parseDouble(boylamStr);
-            intent.putExtra(KonumSecActivity.EXTRA_ENLEM, enlem);
-            intent.putExtra(KonumSecActivity.EXTRA_BOYLAM, boylam);
-        } catch (NumberFormatException hata) {
-            // Form bos/gecersizse extra gonderilmez - KonumSecActivity kendi varsayilan
-            // gorunumuyle (GPS varsa konum, yoksa Antalya) acilir.
-        }
+        // Haritaya tek dokunusu yakalayan "gorunmez" overlay. index 0'a (listenin basina)
+        // eklenir ki isaretci overlay'i dokunma onceligini alsin - OSMDroid'in
+        // MapEventsOverlay icin onerdigi standart kullanimdir.
+        MapEventsReceiver haritaTiklamaAlicisi = new MapEventsReceiver() {
+            @Override
+            public boolean singleTapConfirmedHelper(GeoPoint p) {
+                kullaniciHaritayaDokunduMu = true;
+                noktayiSecVeGoster(p);
+                return true;
+            }
 
-        konumSecLauncher.launch(intent);
+            @Override
+            public boolean longPressHelper(GeoPoint p) {
+                return false;
+            }
+        };
+        mapViewKonumSecici.getOverlays().add(0, new MapEventsOverlay(haritaTiklamaAlicisi));
+
+        GeoPoint varsayilanNokta = new GeoPoint(VARSAYILAN_ENLEM, VARSAYILAN_BOYLAM);
+        noktayiSecVeGoster(varsayilanNokta);
+        odaklan(varsayilanNokta, VARSAYILAN_ZOOM);
+
+        konumAlmayaBasla();
     }
 
     /**
-     * KonumSecActivity'den donen sonucu isler. Iptal edildiyse (RESULT_CANCELED ya da
-     * veri yoksa) formdaki mevcut degerlere HICBIR SEKILDE dokunulmaz.
+     * Izin zaten varsa dogrudan konum alinir; yoksa runtime izin diyalogu gosterilir.
+     * Web'deki navigator.geolocation.getCurrentPosition() gerekirse izni otomatik
+     * sordugu icin, mobilde de AYNI davranis icin izin burada aktif olarak istenir
+     * (KonumSecActivity'nin "asla izin istemem" davranisindan BILINCLI olarak FARKLIDIR).
      */
-    private void konumSecSonucuGeldi(ActivityResult sonuc) {
-        if (sonuc.getResultCode() != RESULT_OK || sonuc.getData() == null) {
+    private void konumAlmayaBasla() {
+        boolean fineVerildi = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean coarseVerildi = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+
+        if (fineVerildi || coarseVerildi) {
+            konumuAl();
             return;
         }
 
-        Intent veri = sonuc.getData();
-        double enlem = veri.getDoubleExtra(KonumSecActivity.EXTRA_ENLEM, Double.NaN);
-        double boylam = veri.getDoubleExtra(KonumSecActivity.EXTRA_BOYLAM, Double.NaN);
-        if (Double.isNaN(enlem) || Double.isNaN(boylam)) {
+        konumIzniLauncher.launch(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+        });
+    }
+
+    /**
+     * Izin sonucu geldiginde cagrilir. Izin verilirse konum alinir; reddedilirse
+     * (kalici ya da degil) SESSIZCE Antalya varsayilaninda kalinir - hicbir hata
+     * mesaji GOSTERILMEZ, UYGULAMA COKMEZ.
+     */
+    private void konumIzinSonucuGeldi(Map<String, Boolean> sonuclar) {
+        boolean izinVerildi = Boolean.TRUE.equals(sonuclar.get(Manifest.permission.ACCESS_FINE_LOCATION))
+                || Boolean.TRUE.equals(sonuclar.get(Manifest.permission.ACCESS_COARSE_LOCATION));
+
+        if (izinVerildi) {
+            konumuAl();
+        }
+    }
+
+    /**
+     * getLastLocation() TEK BASINA YETMEZ - taze baslatilmis bir emulatorde/cihazda
+     * genelde null doner. getCurrentLocation() aktif olarak yeni bir konum ister.
+     * Cagrilmadan once konumAlmayaBasla() icinde izin kontrolu zaten yapildigi icin
+     * lint uyarisi @SuppressLint ile bastiriliyor.
+     */
+    @SuppressLint("MissingPermission")
+    private void konumuAl() {
+        iptalTokenKaynagi = new CancellationTokenSource();
+
+        zamanAsimiRunnable = () -> {
+            iptalTokenKaynagi.cancel();
+            zamanAsimiRunnable = null;
+        };
+        zamanAsimiHandler.postDelayed(zamanAsimiRunnable, KONUM_ZAMAN_ASIMI_MS);
+
+        konumIstemcisi.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, iptalTokenKaynagi.getToken())
+                .addOnSuccessListener(this::konumAlindi)
+                .addOnFailureListener(hata -> zamanAsiminiIptalEt());
+    }
+
+    private void konumAlindi(Location konum) {
+        zamanAsiminiIptalEt();
+
+        // Ekran kapandiysa, konum alinamadiysa ya da kullanici GPS sonucu gelmeden
+        // ONCE haritaya zaten dokunduysa bu sonuc yoksayilir - kullanicinin kendi
+        // secimi GPS'in gec gelen sonucuyla EZILMEZ.
+        if (!ekranAktifMi() || konum == null || kullaniciHaritayaDokunduMu) {
             return;
         }
+
+        GeoPoint nokta = new GeoPoint(konum.getLatitude(), konum.getLongitude());
+        noktayiSecVeGoster(nokta);
+        odaklan(nokta, SECILI_NOKTA_ZOOM);
+    }
+
+    private void zamanAsiminiIptalEt() {
+        if (zamanAsimiRunnable != null) {
+            zamanAsimiHandler.removeCallbacks(zamanAsimiRunnable);
+            zamanAsimiRunnable = null;
+        }
+    }
+
+    /**
+     * MapView henuz olculmeden (layout tamamlanmadan) merkez/zoom ayari dogru
+     * calismayabilir - mapView.post(...) ile layout sonrasina birakilir (HaritaActivity
+     * ve eski KonumSecActivity'deki ile AYNI desen).
+     */
+    private void odaklan(GeoPoint nokta, double zoom) {
+        mapViewKonumSecici.post(() -> {
+            mapViewKonumSecici.getController().setZoom(zoom);
+            mapViewKonumSecici.getController().setCenter(nokta);
+        });
+    }
+
+    /**
+     * Haritada dokunulan (ya da bilinen bir baslangic) noktayi secili konum yapar:
+     * isaretciyi o noktaya tasir (yeni isaretci EKLEMEZ) ve alttaki salt-okunur
+     * koordinat metnini gunceller.
+     */
+    private void noktayiSecVeGoster(GeoPoint nokta) {
+        seciliEnlem = nokta.getLatitude();
+        seciliBoylam = nokta.getLongitude();
+
+        if (secimIsaretcisi == null) {
+            secimIsaretcisi = new Marker(mapViewKonumSecici);
+            // Pin ikonunun sivri ucu koordinatin tam ustunde dursun diye anchor
+            // yatayda merkez, dikeyde alt olarak ayarlanir (HaritaActivity'deki ile AYNI).
+            secimIsaretcisi.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            secimIsaretcisi.setIcon(secimIsaretIkonu());
+            mapViewKonumSecici.getOverlays().add(secimIsaretcisi);
+        }
+        secimIsaretcisi.setPosition(nokta);
+        mapViewKonumSecici.invalidate();
 
         // Cihaz dili Turkce oldugunda varsayilan sayi formati ondalik ayirici olarak
-        // VIRGUL uretir - Locale.US ile nokta GARANTI edilir (ayni kural "Konumumu Al"
-        // icin de gecerli, bkz. konumAlindi).
-        etEnlem.setText(String.format(Locale.US, "%.6f", enlem));
-        etBoylam.setText(String.format(Locale.US, "%.6f", boylam));
-        // setText(...) yukarida elleDuzenlemeTextWatcher'i tetikleyip bayragi false'a
-        // cekti - konum haritadan secildigi icin burada tekrar true yaziyoruz (TextWatcher'in
-        // uzerine yazariz), boylece kaydiEkleDene() backend'e dogru bilgiyi gonderir.
-        sonKonumHaritadanSecildiMi = true;
+        // VIRGUL uretir - bu hem Double.parseDouble'i kirar hem backend'e bozuk veri
+        // gonderir. String.format(Locale.US, ...) ile nokta GARANTI edilir; koordinat
+        // metni getString(...) UZERINDEN degil (o da cihaz diline gore bicimlendirir)
+        // duz metin birlestirmeyle olusturulur - bu hata daha once bulunup duzeltilmisti,
+        // TEKRARLANMASIN. NOT: XML string kaynaklarinda SONDAKI bosluk aapt tarafindan
+        // KIRPILIR - bu yuzden etiket ile koordinat arasindaki bosluk burada, kodda eklenir.
+        String koordinatStr = String.format(Locale.US, "%.6f, %.6f", seciliEnlem, seciliBoylam);
+        tvSeciliKonum.setText(getString(R.string.yuva_konum_secili_etiket) + " " + koordinatStr);
+    }
+
+    private Drawable secimIsaretIkonu() {
+        Drawable pin = ContextCompat.getDrawable(this, R.drawable.ic_marker_pin);
+        Drawable renklendirilmisPin = DrawableCompat.wrap(pin.mutate());
+        DrawableCompat.setTint(renklendirilmisPin, ContextCompat.getColor(this, R.color.deniz_mavisi_koyu));
+        return renklendirilmisPin;
     }
 
     private void tarihSeciciyiGoster() {
@@ -241,23 +350,10 @@ public class YuvaKayitActivity extends TemelActivity {
     }
 
     private void kaydiEkleDene() {
-        String enlemStr = etEnlem.getText().toString().trim();
-        String boylamStr = etBoylam.getText().toString().trim();
-
-        if (TextUtils.isEmpty(enlemStr) || TextUtils.isEmpty(boylamStr)) {
-            hataGosterEkleme(getString(R.string.yuva_hata_enlem_boylam_bos));
-            return;
-        }
-
-        double enlem;
-        double boylam;
-        try {
-            enlem = Double.parseDouble(enlemStr);
-            boylam = Double.parseDouble(boylamStr);
-        } catch (NumberFormatException hata) {
-            // Kullanici sayi olmayan bir sey yazarsa istek atmadan once burada yakalanir,
-            // NumberFormatException ile UYGULAMA COKMEZ.
-            hataGosterEkleme(getString(R.string.yuva_hata_enlem_boylam_gecersiz));
+        // Harita her zaman bir varsayilanla (Antalya) basladigi icin bu ASLA null
+        // olmamalidir - yine de savunma amacli bir kontrol.
+        if (seciliEnlem == null || seciliBoylam == null) {
+            hataGosterEkleme(getString(R.string.yuva_hata_konum_yok));
             return;
         }
 
@@ -268,9 +364,12 @@ public class YuvaKayitActivity extends TemelActivity {
         btnEkle.setEnabled(false);
         progressBarEkleme.setVisibility(View.VISIBLE);
 
+        // Konum artik TEK bir akistan (harita) geldigi icin haritadanSecildiMi HER ZAMAN
+        // true gonderilir - GPS'ten gelen baslangic konumu da nihayetinde haritanin
+        // kendisidir, kullanici onu degistirmeden birakmis olsa bile.
         YuvaKaydiIstek istek = new YuvaKaydiIstek(
-                enlem, boylam, seciliTarihStr, durumKodu, notlar.isEmpty() ? null : notlar,
-                sonKonumHaritadanSecildiMi);
+                seciliEnlem, seciliBoylam, seciliTarihStr, durumKodu, notlar.isEmpty() ? null : notlar,
+                Boolean.TRUE);
 
         CarettaDepo.getInstance(this).yuvaKaydiEkle(istek, new CarettaDepo.Sonuc<YuvaKaydi>() {
             @Override
@@ -280,12 +379,9 @@ public class YuvaKayitActivity extends TemelActivity {
                 }
                 btnEkle.setEnabled(true);
                 progressBarEkleme.setVisibility(View.GONE);
-                etEnlem.setText("");
-                etBoylam.setText("");
                 etNotlar.setText("");
-                // Bir sonraki kayit icin bayrak sifirlanir - yoksa formu bosalttiktan
-                // sonra kullanici GPS/elle yeni konum girse bile eski deger kalabilirdi.
-                sonKonumHaritadanSecildiMi = false;
+                // Harita/isaretci SON SECILEN konumda kalir (sifirlanmaz) - ardisik yakin
+                // gozlemler icin kullanisli, web'de de boyleydi.
                 // Kayit eklendikten sonra liste otomatik yenilenir.
                 kayitlariYukle();
             }
@@ -340,131 +436,24 @@ public class YuvaKayitActivity extends TemelActivity {
         });
     }
 
-    /**
-     * "Konumumu Al" butonuna basildiginda cagrilir. Izin zaten varsa dogrudan konum
-     * alinir, yoksa runtime izin diyalogu gosterilir - AYNI ANDA tekrar sorulmaz.
-     */
-    private void konumAlmayiBaslat() {
-        tvKonumDurum.setVisibility(View.GONE);
-
-        boolean fineVerildi = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED;
-        boolean coarseVerildi = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED;
-
-        if (fineVerildi || coarseVerildi) {
-            konumuAl();
-            return;
-        }
-
-        konumIzniLauncher.launch(new String[]{
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-        });
+    @Override
+    protected void onResume() {
+        super.onResume();
+        mapViewKonumSecici.onResume();
     }
 
-    private void konumIzinSonucuGeldi(Map<String, Boolean> sonuclar) {
-        boolean izinVerildi = Boolean.TRUE.equals(sonuclar.get(Manifest.permission.ACCESS_FINE_LOCATION))
-                || Boolean.TRUE.equals(sonuclar.get(Manifest.permission.ACCESS_COARSE_LOCATION));
-
-        if (izinVerildi) {
-            konumuAl();
-            return;
-        }
-
-        // shouldShowRequestPermissionRationale, kullanici "bir daha sorma" secip izni
-        // KALICI reddettiginde false doner - bu durumda kullaniciya ayarlara yonlendirme
-        // mesaji gosterilir. UYGULAMA COKMEZ, elle koordinat girisi calismaya devam eder.
-        boolean tekrarSorulabilir = ActivityCompat.shouldShowRequestPermissionRationale(
-                this, Manifest.permission.ACCESS_FINE_LOCATION)
-                || ActivityCompat.shouldShowRequestPermissionRationale(
-                this, Manifest.permission.ACCESS_COARSE_LOCATION);
-
-        konumDurumGoster(getString(tekrarSorulabilir
-                ? R.string.yuva_konum_izin_reddedildi
-                : R.string.yuva_konum_izin_kalici_reddedildi));
-    }
-
-    /**
-     * getLastLocation() TEK BASINA YETMEZ - taze baslatilmis bir emulatorde/cihazda
-     * genelde null doner. getCurrentLocation() aktif olarak yeni bir konum ister.
-     * Cagrilmadan once konumAlmayiBaslat() icinde izin kontrolu zaten yapildigi icin
-     * lint uyarisi @SuppressLint ile bastiriliyor.
-     */
-    @SuppressLint("MissingPermission")
-    private void konumuAl() {
-        btnKonumAl.setEnabled(false);
-        progressBarKonum.setVisibility(View.VISIBLE);
-        tvKonumDurum.setVisibility(View.GONE);
-
-        iptalTokenKaynagi = new CancellationTokenSource();
-
-        zamanAsimiRunnable = () -> {
-            iptalTokenKaynagi.cancel();
-            zamanAsimiRunnable = null;
-            konumIstegiBitti();
-            konumDurumGoster(getString(R.string.yuva_konum_alinamadi));
-        };
-        zamanAsimiHandler.postDelayed(zamanAsimiRunnable, KONUM_ZAMAN_ASIMI_MS);
-
-        konumIstemcisi.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, iptalTokenKaynagi.getToken())
-                .addOnSuccessListener(this::konumAlindi)
-                .addOnFailureListener(hata -> {
-                    // zamanAsimiRunnable null ise zaman asimi zaten devreye girip
-                    // durumu ele almis demektir - gec gelen bu callback yoksayilir.
-                    if (!ekranAktifMi() || zamanAsimiRunnable == null) {
-                        return;
-                    }
-                    zamanAsiminiIptalEt();
-                    konumIstegiBitti();
-                    konumDurumGoster(getString(R.string.yuva_konum_alinamadi));
-                });
-    }
-
-    private void konumAlindi(Location konum) {
-        if (!ekranAktifMi() || zamanAsimiRunnable == null) {
-            return;
-        }
-        zamanAsiminiIptalEt();
-        konumIstegiBitti();
-
-        if (konum == null) {
-            konumDurumGoster(getString(R.string.yuva_konum_alinamadi));
-            return;
-        }
-
-        // Cihaz dili Turkce oldugunda varsayilan sayi formati ondalik ayirici olarak
-        // VIRGUL uretir ("36,880000") - bu deger Double.parseDouble'da NumberFormatException
-        // atar ve backend'e yanlis gider. Locale.US ile nokta GARANTI edilir.
-        etEnlem.setText(String.format(Locale.US, "%.6f", konum.getLatitude()));
-        etBoylam.setText(String.format(Locale.US, "%.6f", konum.getLongitude()));
-        // GPS ile alinan konum bonus puan kazandirmaz - setText(...) zaten TextWatcher
-        // uzerinden bayragi false yapar, burada aciklik icin tekrar ayni deger atanir.
-        sonKonumHaritadanSecildiMi = false;
-    }
-
-    private void zamanAsiminiIptalEt() {
-        if (zamanAsimiRunnable != null) {
-            zamanAsimiHandler.removeCallbacks(zamanAsimiRunnable);
-            zamanAsimiRunnable = null;
-        }
-    }
-
-    private void konumIstegiBitti() {
-        btnKonumAl.setEnabled(true);
-        progressBarKonum.setVisibility(View.GONE);
-    }
-
-    private void konumDurumGoster(String mesaj) {
-        tvKonumDurum.setText(mesaj);
-        tvKonumDurum.setVisibility(View.VISIBLE);
+    @Override
+    protected void onPause() {
+        mapViewKonumSecici.onPause();
+        super.onPause();
     }
 
     @Override
     protected void onDestroy() {
+        // Ekran kapanirken harita kaynaklari, bekleyen konum istegi ve zaman asimi
+        // Handler'i temizlenir - aksi halde yok edilmis Activity'ye erisen sizinti olusabilir.
+        mapViewKonumSecici.onDetach();
         super.onDestroy();
-        // Ekran kapanirken bekleyen konum istegi ve zaman asimi Handler'i temizlenir -
-        // aksi halde yok edilmis Activity'ye erisen sizinti olusabilir.
         if (iptalTokenKaynagi != null) {
             iptalTokenKaynagi.cancel();
         }

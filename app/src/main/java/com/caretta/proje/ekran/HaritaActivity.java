@@ -52,8 +52,9 @@ public class HaritaActivity extends TemelActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // OSMDroid kurulumu (User-Agent + tile onbellek dizini) KonumSecActivity ile
-        // ORTAK oldugu icin HaritaKurulum'a cikarildi - setContentView'dan ONCE cagrilmali.
+        // OSMDroid kurulumu (User-Agent + tile onbellek dizini) YuvaKayitActivity'nin
+        // konum secici haritasi ile ORTAK oldugu icin HaritaKurulum'a cikarildi -
+        // setContentView'dan ONCE cagrilmali.
         HaritaKurulum.baslat(this);
 
         super.onCreate(savedInstanceState);

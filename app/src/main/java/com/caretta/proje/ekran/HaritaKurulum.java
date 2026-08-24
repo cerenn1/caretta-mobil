@@ -9,8 +9,9 @@ import java.io.File;
 import com.caretta.proje.BuildConfig;
 
 /**
- * HaritaActivity ve KonumSecActivity'nin ikisinin de ihtiyac duydugu ortak OSMDroid
- * yapilandirmasini TEK yerde toplar - iki ekranda ayni kodun birebir kopyalanmasini onler.
+ * HaritaActivity ve YuvaKayitActivity'nin (konum secici haritasi) ikisinin de ihtiyac
+ * duydugu ortak OSMDroid yapilandirmasini TEK yerde toplar - iki ekranda ayni kodun
+ * birebir kopyalanmasini onler.
  *
  * ONEMLI: baslat(...) HER ZAMAN Activity.onCreate() icinde, setContentView(...)
  * CAGRILMADAN ONCE cagrilmalidir. Aksi halde OpenStreetMap tile sunuculari
