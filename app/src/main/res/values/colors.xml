@@ -39,4 +39,11 @@
     <color name="rozet_bronz">#CD7F32</color>   <!-- Bronz rozet: kahverengi-turuncu -->
     <color name="rozet_gumus">#C0C0C0</color>   <!-- Gumus rozet: gri -->
     <color name="rozet_altin">#FFD700</color>   <!-- Altin rozet: sari-altin -->
+
+    <!-- Yuva kaydi karti - mevsim etiketi (chip). Web tarafiyla (frontend/style.css
+         .mevsim-sezonda / .mevsim-sezon-disi) AYNI ton mantigi kullanildi: acik zemin +
+         koyu yazi. Sezon disi icin ayrica yeni renk eklemeye gerek yok, mevcut
+         kumsal_bej_acik/yazi_lacivert kullanilir. -->
+    <color name="mevsim_sezonda_arkaplan">#DFEADE</color>  <!-- Web'deki adacayi-acik tonuyla ayni -->
+    <color name="mevsim_sezonda_yazi">#2F5233</color>      <!-- Web'deki .mevsim-sezonda yazi rengiyle ayni -->
 </resources>

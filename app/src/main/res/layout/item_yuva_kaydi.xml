@@ -15,6 +15,18 @@
         android:orientation="vertical"
         android:padding="12dp">
 
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipMevsim"
+            style="@style/Widget.Material3.Chip.Assist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:checkable="false"
+            android:clickable="false"
+            android:focusable="false"
+            android:textSize="12sp"
+            tools:text="🐢 Yuvalama Sezonu" />
+
         <TextView
             android:id="@+id/tvTarihDurum"
             android:layout_width="wrap_content"

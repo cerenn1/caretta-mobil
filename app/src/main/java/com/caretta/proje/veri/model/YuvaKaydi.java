@@ -10,6 +10,7 @@ public class YuvaKaydi {
     private String durum;
     private String notlar;
     private String createdAt;
+    private String mevsim;
 
     public Long getId() {
         return id;
@@ -65,5 +66,13 @@ public class YuvaKaydi {
 
     public void setCreatedAt(String createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getMevsim() {
+        return mevsim;
+    }
+
+    public void setMevsim(String mevsim) {
+        this.mevsim = mevsim;
     }
 }

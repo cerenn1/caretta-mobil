@@ -116,6 +116,10 @@
     <string name="yuva_ogesi_konum">Konum: %1$s, %2$s</string>
     <string name="yuva_ogesi_tarih_durum">%1$s — %2$s</string>
 
+    <!-- item_yuva_kaydi - mevsim etiketi (backend'in "mevsim" alani, web ile AYNI metinler) -->
+    <string name="yuva_ogesi_mevsim_sezonda">🐢 Yuvalama Sezonu</string>
+    <string name="yuva_ogesi_mevsim_sezon_disi">Sezon Disi</string>
+
     <!-- OtelPanelActivity -->
     <string name="otel_panel_baslik">Otel Kapanis Paneli</string>
     <string name="otel_panel_uyum_orani_bos">—</string>
