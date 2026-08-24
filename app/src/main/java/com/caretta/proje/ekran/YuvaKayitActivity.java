@@ -9,7 +9,9 @@ import android.location.Location;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -98,6 +100,11 @@ public class YuvaKayitActivity extends TemelActivity {
     private final Calendar seciliTarihTakvimi = Calendar.getInstance();
     private String seciliTarihStr;
 
+    // Bu kayittaki konumun "Haritadan Sec" ile mi belirlendigini tutar - backend bu
+    // bilgiye gore +5 bonus puan veriyor (bkz. kaydiEkleDene). GPS ya da elle giriste
+    // false'a donmelidir, sadece haritadan basariyla secim yapildiginda true olur.
+    private boolean sonKonumHaritadanSecildiMi = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -109,6 +116,29 @@ public class YuvaKayitActivity extends TemelActivity {
         spinnerDurum = findViewById(R.id.spinnerDurum);
         etNotlar = findViewById(R.id.etNotlar);
         progressBarEkleme = findViewById(R.id.progressBarEkleme);
+
+        // Kullanici enlem/boylami ELLE degistirirse (haritadan secim ya da GPS sonrasi
+        // bile olsa) bonus puan bayragi sifirlanmali - aksi halde haritadan secip sonra
+        // elle duzenleyen kullanici yanlislikla bonus almaya devam eder. NOT: asagida
+        // konumSecSonucuGeldi/konumAlindi icindeki setText(...) cagrilari da bu
+        // TextWatcher'i tetikler - o metodlarda setText'ten SONRA bayrak degeri tekrar
+        // atanarak TextWatcher'in bu yanlis sifirlamasinin uzerine yazilir.
+        TextWatcher elleDuzenlemeTextWatcher = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                sonKonumHaritadanSecildiMi = false;
+            }
+        };
+        etEnlem.addTextChangedListener(elleDuzenlemeTextWatcher);
+        etBoylam.addTextChangedListener(elleDuzenlemeTextWatcher);
         btnEkle = findViewById(R.id.btnEkle);
         tvHataEkleme = findViewById(R.id.tvHataEkleme);
 
@@ -192,6 +222,10 @@ public class YuvaKayitActivity extends TemelActivity {
         // icin de gecerli, bkz. konumAlindi).
         etEnlem.setText(String.format(Locale.US, "%.6f", enlem));
         etBoylam.setText(String.format(Locale.US, "%.6f", boylam));
+        // setText(...) yukarida elleDuzenlemeTextWatcher'i tetikleyip bayragi false'a
+        // cekti - konum haritadan secildigi icin burada tekrar true yaziyoruz (TextWatcher'in
+        // uzerine yazariz), boylece kaydiEkleDene() backend'e dogru bilgiyi gonderir.
+        sonKonumHaritadanSecildiMi = true;
     }
 
     private void tarihSeciciyiGoster() {
@@ -235,7 +269,8 @@ public class YuvaKayitActivity extends TemelActivity {
         progressBarEkleme.setVisibility(View.VISIBLE);
 
         YuvaKaydiIstek istek = new YuvaKaydiIstek(
-                enlem, boylam, seciliTarihStr, durumKodu, notlar.isEmpty() ? null : notlar);
+                enlem, boylam, seciliTarihStr, durumKodu, notlar.isEmpty() ? null : notlar,
+                sonKonumHaritadanSecildiMi);
 
         CarettaDepo.getInstance(this).yuvaKaydiEkle(istek, new CarettaDepo.Sonuc<YuvaKaydi>() {
             @Override
@@ -248,6 +283,9 @@ public class YuvaKayitActivity extends TemelActivity {
                 etEnlem.setText("");
                 etBoylam.setText("");
                 etNotlar.setText("");
+                // Bir sonraki kayit icin bayrak sifirlanir - yoksa formu bosalttiktan
+                // sonra kullanici GPS/elle yeni konum girse bile eski deger kalabilirdi.
+                sonKonumHaritadanSecildiMi = false;
                 // Kayit eklendikten sonra liste otomatik yenilenir.
                 kayitlariYukle();
             }
@@ -400,6 +438,9 @@ public class YuvaKayitActivity extends TemelActivity {
         // atar ve backend'e yanlis gider. Locale.US ile nokta GARANTI edilir.
         etEnlem.setText(String.format(Locale.US, "%.6f", konum.getLatitude()));
         etBoylam.setText(String.format(Locale.US, "%.6f", konum.getLongitude()));
+        // GPS ile alinan konum bonus puan kazandirmaz - setText(...) zaten TextWatcher
+        // uzerinden bayragi false yapar, burada aciklik icin tekrar ayni deger atanir.
+        sonKonumHaritadanSecildiMi = false;
     }
 
     private void zamanAsiminiIptalEt() {

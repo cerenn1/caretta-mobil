@@ -11,16 +11,21 @@ public class YuvaKaydiIstek {
     private String tarih;
     private String durum;
     private String notlar;
+    // Opsiyonel: konum haritadan secildiyse true gonderilir ve backend +5 bonus puan
+    // verir. GPS ile alinan ya da elle girilen konumlarda null/false gonderilir.
+    private Boolean haritadanSecildiMi;
 
     public YuvaKaydiIstek() {
     }
 
-    public YuvaKaydiIstek(Double latitude, Double longitude, String tarih, String durum, String notlar) {
+    public YuvaKaydiIstek(Double latitude, Double longitude, String tarih, String durum, String notlar,
+                           Boolean haritadanSecildiMi) {
         this.latitude = latitude;
         this.longitude = longitude;
         this.tarih = tarih;
         this.durum = durum;
         this.notlar = notlar;
+        this.haritadanSecildiMi = haritadanSecildiMi;
     }
 
     public Double getLatitude() {
@@ -61,5 +66,13 @@ public class YuvaKaydiIstek {
 
     public void setNotlar(String notlar) {
         this.notlar = notlar;
+    }
+
+    public Boolean getHaritadanSecildiMi() {
+        return haritadanSecildiMi;
+    }
+
+    public void setHaritadanSecildiMi(Boolean haritadanSecildiMi) {
+        this.haritadanSecildiMi = haritadanSecildiMi;
     }
 }
