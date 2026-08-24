@@ -44,6 +44,14 @@
     <string name="main_durum_cikis_yapti">Cikis Yapti</string>
     <string name="main_durum_risk_altinda">Risk Altinda</string>
 
+    <!-- MainActivity - puan ve rozet karti (TUM kullanicilar icin gorunur) -->
+    <string name="main_puan_kart_etiketi">Puan ve Rozet</string>
+    <string name="main_puan_deger">%1$d Puan</string>
+    <string name="main_rozet_bronz">Bronz Rozet</string>
+    <string name="main_rozet_gumus">Gumus Rozet</string>
+    <string name="main_rozet_altin">Altin Rozet</string>
+    <string name="main_rozet_tesvik">Henuz rozet yok, %1$d kayit kaldi</string>
+
     <!-- MainActivity - yukleme/hata durumlari -->
     <string name="main_hata_baslik">Panel yuklenemedi</string>
 

@@ -324,6 +324,72 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Puan ve rozet karti - uyum durumu kartinin aksine TUM kullanicilar
+                 icin gorunur (otel calisani/normal kullanici farki yok, herkes yuva
+                 kaydi ekleyerek puan kazanabilir). -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                app:cardBackgroundColor="?attr/colorSurface"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="2dp"
+                app:strokeColor="?attr/colorOutline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.04"
+                        android:text="@string/main_puan_kart_etiketi"
+                        android:textAllCaps="true"
+                        android:textColor="?attr/colorSecondary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvToplamPuan"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        tools:text="45 Puan" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipRozet"
+                        style="@style/Widget.Material3.Chip.Assist"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:checkable="false"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:textColor="@color/white"
+                        app:chipBackgroundColor="@color/rozet_altin"
+                        tools:text="Altin Rozet" />
+
+                    <TextView
+                        android:id="@+id/tvRozetTesvik"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="14sp"
+                        android:visibility="gone"
+                        tools:text="Henuz rozet yok, 3 kayit kaldi"
+                        tools:visibility="visible" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- ===================== HIZLI ERISIM: Yuva Kayitlari ===================== -->
             <TextView
                 android:layout_width="wrap_content"

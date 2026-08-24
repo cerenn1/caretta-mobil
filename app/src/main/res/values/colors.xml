@@ -33,4 +33,10 @@
          Aktif sekme icin ayrica bir renk TANIMLANMAZ, mevcut deniz_mavisi_koyu kullanilir
          (bkz. res/color/alt_sekme_renk_secici.xml). -->
     <color name="alt_sekme_pasif">#78909C</color>
+
+    <!-- Puan/Rozet karti (MainActivity) - rozet seviyesine gore ayirt edici renkler,
+         madalya renklerine benzer sekilde secildi. -->
+    <color name="rozet_bronz">#CD7F32</color>   <!-- Bronz rozet: kahverengi-turuncu -->
+    <color name="rozet_gumus">#C0C0C0</color>   <!-- Gumus rozet: gri -->
+    <color name="rozet_altin">#FFD700</color>   <!-- Altin rozet: sari-altin -->
 </resources>

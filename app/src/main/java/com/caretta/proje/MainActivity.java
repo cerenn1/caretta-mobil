@@ -84,6 +84,11 @@ public class MainActivity extends TemelActivity {
     private View grupYuvaBosDurum;
     private MaterialButton btnIlkKaydiEkle;
 
+    // Puan ve rozet karti - TUM kullanicilar icin gorunur (role bagli degil).
+    private TextView tvToplamPuan;
+    private Chip chipRozet;
+    private TextView tvRozetTesvik;
+
     // Hizli erisim
     private MaterialButton btnYuvaKayitlarim;
     private MaterialButton btnHaritadaGoster;
@@ -153,6 +158,10 @@ public class MainActivity extends TemelActivity {
         tvYuvaSonKayit = findViewById(R.id.tvYuvaSonKayit);
         grupYuvaBosDurum = findViewById(R.id.grupYuvaBosDurum);
         btnIlkKaydiEkle = findViewById(R.id.btnIlkKaydiEkle);
+
+        tvToplamPuan = findViewById(R.id.tvToplamPuan);
+        chipRozet = findViewById(R.id.chipRozet);
+        tvRozetTesvik = findViewById(R.id.tvRozetTesvik);
 
         btnYuvaKayitlarim = findViewById(R.id.btnYuvaKayitlarim);
         btnHaritadaGoster = findViewById(R.id.btnHaritadaGoster);
@@ -273,6 +282,70 @@ public class MainActivity extends TemelActivity {
                     tarihGosterimi(veri.getSonYuvaKaydiTarih()),
                     durumMetni(veri.getSonYuvaKaydiDurum())));
         }
+
+        // Puan/rozet karti uyum kartinin aksine role bagli degil - HERKESE gosterilir.
+        puanRozetKartiniDoldur(veri);
+    }
+
+    /**
+     * Puan ve rozet kartini doldurur. Rozet henuz kazanilmadiysa (yuvaKayitToplam < 5)
+     * chip gizlenip yerine kac kayit kaldigini soyleyen tesvik edici bir mesaj gosterilir.
+     */
+    private void puanRozetKartiniDoldur(PanelOzeti veri) {
+        long toplamPuan = veri.getToplamPuan() != null ? veri.getToplamPuan() : 0L;
+        tvToplamPuan.setText(getString(R.string.main_puan_deger, toplamPuan));
+
+        String rozet = veri.getRozet();
+        if (rozet != null) {
+            chipRozet.setVisibility(View.VISIBLE);
+            tvRozetTesvik.setVisibility(View.GONE);
+            chipRozet.setText(rozetMetni(rozet));
+            chipRozet.setChipBackgroundColor(ColorStateList.valueOf(rozetRengi(rozet)));
+        } else {
+            chipRozet.setVisibility(View.GONE);
+            // BRONZ esigi 5 kayit - negatif/sifir cikarsa (teorik olarak olmamali,
+            // backend zaten 5'e ulasinca rozet dolduruyor) mesaj gosterilmez.
+            long kalan = 5 - veri.getYuvaKayitToplam();
+            if (kalan > 0) {
+                tvRozetTesvik.setVisibility(View.VISIBLE);
+                tvRozetTesvik.setText(getString(R.string.main_rozet_tesvik, kalan));
+            } else {
+                tvRozetTesvik.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    /** Backend'den gelen rozet kodunu ("BRONZ"/"GUMUS"/"ALTIN") okunabilir metne cevirir. */
+    private String rozetMetni(String rozetKodu) {
+        switch (rozetKodu) {
+            case "BRONZ":
+                return getString(R.string.main_rozet_bronz);
+            case "GUMUS":
+                return getString(R.string.main_rozet_gumus);
+            case "ALTIN":
+                return getString(R.string.main_rozet_altin);
+            default:
+                // Backend yeni bir rozet kodu eklerse UYGULAMA COKMEZ, ham kodu gosterir.
+                return rozetKodu;
+        }
+    }
+
+    /** Rozet seviyesine gore ayirt edici bir renk dondurur (bronz/gumus/altin). */
+    private int rozetRengi(String rozetKodu) {
+        int renkKaynagi;
+        switch (rozetKodu) {
+            case "GUMUS":
+                renkKaynagi = R.color.rozet_gumus;
+                break;
+            case "ALTIN":
+                renkKaynagi = R.color.rozet_altin;
+                break;
+            case "BRONZ":
+            default:
+                renkKaynagi = R.color.rozet_bronz;
+                break;
+        }
+        return ContextCompat.getColor(this, renkKaynagi);
     }
 
     private void uyumDurumunuDoldur(PanelOzeti veri) {

@@ -26,6 +26,11 @@ public class PanelOzeti {
     private Long kanitYuklenenGunSayisi;
     private Boolean bugunKanitYuklendiMi;
 
+    // Puan/rozet sistemi - TUM kullanicilar icin dolu gelir (otel calisani/normal
+    // kullanici farki yok). rozet, kullanici henuz 5 yuva kaydina ulasmadiysa null'dur.
+    private Long toplamPuan;
+    private String rozet;
+
     public String getEmail() {
         return email;
     }
@@ -128,5 +133,21 @@ public class PanelOzeti {
 
     public void setBugunKanitYuklendiMi(Boolean bugunKanitYuklendiMi) {
         this.bugunKanitYuklendiMi = bugunKanitYuklendiMi;
+    }
+
+    public Long getToplamPuan() {
+        return toplamPuan;
+    }
+
+    public void setToplamPuan(Long toplamPuan) {
+        this.toplamPuan = toplamPuan;
+    }
+
+    public String getRozet() {
+        return rozet;
+    }
+
+    public void setRozet(String rozet) {
+        this.rozet = rozet;
     }
 }
