@@ -5,6 +5,7 @@ import java.util.List;
 import com.caretta.proje.veri.model.AuthCevap;
 import com.caretta.proje.veri.model.GirisIstek;
 import com.caretta.proje.veri.model.KapanisKanitiCevap;
+import com.caretta.proje.veri.model.KapsamAlani;
 import com.caretta.proje.veri.model.KayitIstek;
 import com.caretta.proje.veri.model.Otel;
 import com.caretta.proje.veri.model.OtelIstek;
@@ -40,6 +41,12 @@ public interface CarettaApi {
 
     @GET("api/oteller")
     Call<List<Otel>> otelleriGetir();
+
+    // Herkese acik (token GEREKMEZ) - landing/giris ekraninda "Etkimiz / Kapsam
+    // Alanimiz" bolumu icin. tokenEkleyici interceptor'i token yoksa header
+    // eklemedigi icin bu cagri giris yapilmamis haldeyken de normal calisir.
+    @GET("api/kapsam-alani")
+    Call<KapsamAlani> kapsamAlaniGetir();
 
     @POST("api/oteller")
     Call<OtelOlusturmaCevap> otelEkle(@Body OtelIstek istek);

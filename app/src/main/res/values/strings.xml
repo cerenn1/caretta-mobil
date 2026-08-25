@@ -86,6 +86,29 @@
     <string name="giris_kayit_link">Hesabin yok mu? Kayit ol</string>
     <string name="giris_hata_bos_alan">Lutfen e-posta ve sifrenizi girin.</string>
 
+    <!-- GirisActivity - "Etkimiz / Kapsam Alanimiz" bolumu (GET /api/kapsam-alani,
+         herkese acik - giris GEREKMEZ). Web tarafindaki (frontend/index.html) AYNI
+         bolumun mobil karsiligi. UC AYRI kart - BILINCLI olarak birbirinden ayri,
+         birbirine KARISTIRILMAZ. -->
+    <string name="kapsam_baslik">Etkimiz / Kapsam Alanımız</string>
+    <string name="kapsam_hata">Kapsam alanı bilgisi şu an yüklenemedi.</string>
+
+    <string name="kapsam_kumsal_kart_baslik">🏖️ Resmi Korumalı Yuvalama Kumsalları</string>
+    <string name="kapsam_kumsal_satir">%1$s: %2$s</string>
+    <string name="kapsam_kaynak_etiketi">Kaynak: %1$s</string>
+
+    <string name="kapsam_mavi_bayrak_kart_baslik">🚩 %1$d Mavi Bayrak Sayıları</string>
+    <string name="kapsam_mavi_bayrak_ayrim_notu">Bu, yukarıdaki yuvalama kumsalı listesinden ayrı ve farklı bir sertifikadır — karıştırılmamalıdır.</string>
+    <string name="kapsam_mavi_bayrak_satir">%1$s: %2$d plaj</string>
+
+    <string name="kapsam_platform_kart_baslik">📊 Platformun Kendi Verisi</string>
+    <string name="kapsam_platform_ayrim_notu">Bu bölüm resmi ulusal veri DEĞİL — platforma girilen gerçek kayıtlardan anlık hesaplanır.</string>
+    <string name="kapsam_platform_toplam_kayit_etiketi">toplam yuva/gözlem kaydı</string>
+    <string name="kapsam_platform_aktif_otel_etiketi">aktif otel</string>
+    <string name="kapsam_platform_bolgeler_baslik">Kayıtlarımızın Bulunduğu Bölgeler</string>
+    <string name="kapsam_platform_bolgeler_alt_not">Bölgeler, kayıtlı konumlara göre otomatik gruplanır (elle girilmez).</string>
+    <string name="kapsam_bolge_satir_il_var">%1$s (%2$s)</string>
+
     <!-- KayitActivity -->
     <string name="kayit_baslik">Kayit Ol</string>
     <string name="kayit_email_hint">E-posta</string>

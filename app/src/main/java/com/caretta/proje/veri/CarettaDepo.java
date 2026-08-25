@@ -24,6 +24,7 @@ import com.caretta.proje.veri.model.ApiHata;
 import com.caretta.proje.veri.model.AuthCevap;
 import com.caretta.proje.veri.model.GirisIstek;
 import com.caretta.proje.veri.model.KapanisKanitiCevap;
+import com.caretta.proje.veri.model.KapsamAlani;
 import com.caretta.proje.veri.model.KayitIstek;
 import com.caretta.proje.veri.model.Otel;
 import com.caretta.proje.veri.model.OtelIstek;
@@ -167,6 +168,33 @@ public class CarettaDepo {
 
             @Override
             public void onFailure(Call<List<Otel>> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // Kapsam alani ("Etkimiz / Kapsam Alanimiz") - herkese acik, token gerekmez
+    // ---------------------------------------------------------------------
+
+    /**
+     * GET /api/kapsam-alani - herkese acik (token gerekmez), giris ekraninda
+     * (GirisActivity) giris yapilmadan once de yuklenir. panelOzetiGetir ile
+     * BIREBIR AYNI desen.
+     */
+    public void kapsamAlaniGetir(Sonuc<KapsamAlani> sonuc) {
+        api.kapsamAlaniGetir().enqueue(new Callback<KapsamAlani>() {
+            @Override
+            public void onResponse(Call<KapsamAlani> call, Response<KapsamAlani> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    sonuc.basarili(response.body());
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<KapsamAlani> call, Throwable t) {
                 sonuc.hata(0, AG_HATASI_MESAJI);
             }
         });
