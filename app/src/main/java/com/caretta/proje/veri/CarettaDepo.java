@@ -350,13 +350,48 @@ public class CarettaDepo {
                     ResponseBody govde = response.body();
                     dosyaOkumaHavuzu.execute(() -> {
                         try {
-                            File dosya = pdfDiskeYaz(appContext, govde);
+                            File dosya = pdfDiskeYaz(appContext, govde, "uyum-raporu-");
                             anaThreadHandler.post(() -> sonuc.basarili(dosya));
                         } catch (GecersizPdfException hata) {
                             Log.w(TAG, "Sunucudan gecerli bir PDF alinamadi", hata);
                             anaThreadHandler.post(() -> sonuc.hata(0, RAPOR_GECERSIZ_MESAJI));
                         } catch (IOException hata) {
                             Log.w(TAG, "Uyum raporu diske yazilamadi", hata);
+                            anaThreadHandler.post(() -> sonuc.hata(0, RAPOR_YAZMA_HATASI_MESAJI));
+                        }
+                    });
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ResponseBody> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    /**
+     * Katki sertifikasi PDF'ini indirir - uyumRaporuIndir ile BIREBIR AYNI desen
+     * (Streaming govde, magic-byte "%PDF" kontrolu, ayni cache dizini "raporlar/"),
+     * sadece dosya adi onekiyle ("katki-sertifikasi-") ayirt edilir.
+     */
+    public void katkiSertifikasiIndir(Sonuc<File> sonuc) {
+        api.katkiSertifikasiIndir().enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ResponseBody govde = response.body();
+                    dosyaOkumaHavuzu.execute(() -> {
+                        try {
+                            File dosya = pdfDiskeYaz(appContext, govde, "katki-sertifikasi-");
+                            anaThreadHandler.post(() -> sonuc.basarili(dosya));
+                        } catch (GecersizPdfException hata) {
+                            Log.w(TAG, "Sunucudan gecerli bir PDF alinamadi", hata);
+                            anaThreadHandler.post(() -> sonuc.hata(0, RAPOR_GECERSIZ_MESAJI));
+                        } catch (IOException hata) {
+                            Log.w(TAG, "Katki sertifikasi diske yazilamadi", hata);
                             anaThreadHandler.post(() -> sonuc.hata(0, RAPOR_YAZMA_HATASI_MESAJI));
                         }
                     });
@@ -387,14 +422,16 @@ public class CarettaDepo {
      * sunucudan/kullanicidan gelen degil KENDI uretimimiz olan bir dosya adiyla yazar
      * (kamera akisinda kapanis kaniti icin uyguladigimiz kuralin aynisi - Content-Disposition
      * PARSE EDILMEZ). Ilk 4 bayt "%PDF" degilse dosya hic diske yazilmadan hata firlatilir.
+     * dosyaAdiOneki, uyum raporu ve katki sertifikasi gibi birden fazla PDF turunu AYNI
+     * klasorde birbirine karismadan tutabilmek icin cagiran metot tarafindan verilir.
      */
-    private File pdfDiskeYaz(Context context, ResponseBody govde) throws IOException {
+    private File pdfDiskeYaz(Context context, ResponseBody govde, String dosyaAdiOneki) throws IOException {
         File dizin = new File(context.getCacheDir(), "raporlar");
         if (!dizin.exists() && !dizin.mkdirs()) {
             throw new IOException("Rapor klasoru olusturulamadi.");
         }
 
-        File dosya = new File(dizin, "uyum-raporu-" + System.currentTimeMillis() + ".pdf");
+        File dosya = new File(dizin, dosyaAdiOneki + System.currentTimeMillis() + ".pdf");
 
         try (InputStream girisAkisi = govde.byteStream()) {
             byte[] ilkBaytlar = new byte[4];

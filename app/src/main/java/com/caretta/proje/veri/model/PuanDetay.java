@@ -5,10 +5,14 @@ package com.caretta.proje.veri.model;
  * acilan BottomSheetDialog) icin cevap (GET /api/puan-detay). Token'daki kullaniciya
  * gore backend'de hesaplanir, parametre gerekmez.
  *
- * rozet, sonrakiRozet, sonrakiRozeteKalanKayit, mevcutRozetOdulu, sonrakiRozetOdulu ve
- * odulTeslimBilgisi alanlarinin HEPSI null gelebilir (ornegin henuz rozet yoksa ya da
- * kullanici zaten en ust seviyedeyse) - bu yuzden hepsi kutulanmis (Long/String) tip,
- * primitive DEGIL.
+ * rozet, sonrakiRozet, sonrakiRozeteKalanKayit ve odulMesaji alanlarinin HEPSI null
+ * gelebilir (ornegin henuz rozet yoksa ya da kullanici zaten en ust seviyedeyse) -
+ * bu yuzden hepsi kutulanmis (Long/String) tip, primitive DEGIL.
+ *
+ * odulMesaji: platformun henuz somut bir odul turu (otel indirimi/dogrudan odul)
+ * belirlemedigi icin rozet seviyesinden BAGIMSIZ, SPESIFIK bir sey vaat etmeyen TEK
+ * genel mesaj alani - eski mevcutRozetOdulu/sonrakiRozetOdulu/odulTeslimBilgisi
+ * alanlari KALDIRILDI.
  */
 public class PuanDetay {
 
@@ -17,9 +21,7 @@ public class PuanDetay {
     private Long yuvaKayitToplam;
     private String sonrakiRozet;
     private Long sonrakiRozeteKalanKayit;
-    private String mevcutRozetOdulu;
-    private String sonrakiRozetOdulu;
-    private String odulTeslimBilgisi;
+    private String odulMesaji;
 
     public Long getToplamPuan() {
         return toplamPuan;
@@ -61,27 +63,11 @@ public class PuanDetay {
         this.sonrakiRozeteKalanKayit = sonrakiRozeteKalanKayit;
     }
 
-    public String getMevcutRozetOdulu() {
-        return mevcutRozetOdulu;
+    public String getOdulMesaji() {
+        return odulMesaji;
     }
 
-    public void setMevcutRozetOdulu(String mevcutRozetOdulu) {
-        this.mevcutRozetOdulu = mevcutRozetOdulu;
-    }
-
-    public String getSonrakiRozetOdulu() {
-        return sonrakiRozetOdulu;
-    }
-
-    public void setSonrakiRozetOdulu(String sonrakiRozetOdulu) {
-        this.sonrakiRozetOdulu = sonrakiRozetOdulu;
-    }
-
-    public String getOdulTeslimBilgisi() {
-        return odulTeslimBilgisi;
-    }
-
-    public void setOdulTeslimBilgisi(String odulTeslimBilgisi) {
-        this.odulTeslimBilgisi = odulTeslimBilgisi;
+    public void setOdulMesaji(String odulMesaji) {
+        this.odulMesaji = odulMesaji;
     }
 }

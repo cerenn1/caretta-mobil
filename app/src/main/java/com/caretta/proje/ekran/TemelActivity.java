@@ -1,12 +1,18 @@
 package com.caretta.proje.ekran;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.FileProvider;
+
+import java.io.File;
+import java.util.function.Consumer;
 
 import com.caretta.proje.MainActivity;
 import com.caretta.proje.R;
@@ -94,6 +100,50 @@ public abstract class TemelActivity extends AppCompatActivity {
         startActivity(intent);
         finish();
         return true;
+    }
+
+    /**
+     * Indirilen bir PDF dosyasini (uyum raporu, katki sertifikasi vb. - CarettaDepo'nun
+     * cache/"raporlar/" klasorune yazdigi herhangi bir dosya) sistemin bir PDF
+     * goruntuleyicisiyle acmayi dener. Emulatorde/cihazda PDF goruntuleyici bir uygulama
+     * YUKLU OLMAYABILIR - bu durumda ActivityNotFoundException firlar, biz de UYGULAMAYI
+     * COKERTMEDEN kullaniciya paylasim (ACTION_SEND) secenegi sunariz. Bu mantik
+     * OtelPanelActivity (uyum raporu) ve MainActivity (katki sertifikasi) tarafindan
+     * ORTAK kullanilir - kod tekrarini onlemek icin buraya (taban sinifa) tasindi.
+     *
+     * @param dosya indirilen PDF dosyasi (uygulamanin ozel cache dizininde).
+     * @param goruntuleyiciYokMesaji goruntuleyici bulunamayip paylasima dusuldugunde
+     *        gosterilecek, cagiran ekrana ozel mesaj metni.
+     * @param paylasBasligi ACTION_SEND secici (chooser) penceresinin basligi.
+     * @param mesajGosterici goruntuleyiciYokMesaji'ni ekranda GOSTERMEK icin cagiran
+     *        ekranin kendi (TextView vb.) mekanizmasini kullanan geri cagirim - bu bir
+     *        hata degil, bilgi mesajidir (paylasim yolu basariyla sunulmustur).
+     */
+    protected void pdfDosyasiniGoruntulemeyeDene(File dosya, String goruntuleyiciYokMesaji,
+                                                  String paylasBasligi, Consumer<String> mesajGosterici) {
+        Uri raporUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", dosya);
+
+        Intent goruntuleIntent = new Intent(Intent.ACTION_VIEW);
+        goruntuleIntent.setDataAndType(raporUri, "application/pdf");
+        goruntuleIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        try {
+            startActivity(goruntuleIntent);
+        } catch (ActivityNotFoundException hata) {
+            mesajGosterici.accept(goruntuleyiciYokMesaji);
+
+            Intent paylasIntent = new Intent(Intent.ACTION_SEND);
+            paylasIntent.setType("application/pdf");
+            paylasIntent.putExtra(Intent.EXTRA_STREAM, raporUri);
+            paylasIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+            try {
+                startActivity(Intent.createChooser(paylasIntent, paylasBasligi));
+            } catch (ActivityNotFoundException paylasimHatasiYok) {
+                // Cihazda paylasim icin de hicbir uygulama yoksa (son derece nadir) yine
+                // COKMEDEN sadece yukaridaki "indirildi" mesaji ekranda kalir.
+            }
+        }
     }
 
     /**

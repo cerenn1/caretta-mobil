@@ -1,7 +1,6 @@
 package com.caretta.proje.ekran;
 
 import android.Manifest;
-import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -473,35 +472,17 @@ public class OtelPanelActivity extends TemelActivity {
     }
 
     /**
-     * Indirilen PDF'i sistemin bir PDF goruntuleyicisiyle acmayi dener. Emulatorde/cihazda
-     * PDF goruntuleyici bir uygulama YUKLU OLMAYABILIR - bu durumda ActivityNotFoundException
-     * firlar, biz de UYGULAMAYI COKERTMEDEN kullaniciya paylasim (ACTION_SEND) secenegi
-     * sunariz (ornegin e-posta/Drive/WhatsApp ile raporu baskasina iletebilir).
+     * Indirilen PDF'i sistemin bir PDF goruntuleyicisiyle acmayi dener - gercek mantik
+     * artik TemelActivity.pdfDosyasiniGoruntulemeyeDene(...) icinde ORTAK olarak tutuluyor
+     * (MainActivity'nin katki sertifikasi indirmesiyle AYNI kod yolu), burada sadece bu
+     * ekrana ozel mesaj/baslik metinleri gecirilir.
      */
     private void raporuGoruntulemeyeDene(File dosya) {
-        Uri raporUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", dosya);
-
-        Intent goruntuleIntent = new Intent(Intent.ACTION_VIEW);
-        goruntuleIntent.setDataAndType(raporUri, "application/pdf");
-        goruntuleIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
-        try {
-            startActivity(goruntuleIntent);
-        } catch (ActivityNotFoundException hata) {
-            raporSonucGoster(getString(R.string.otel_panel_rapor_goruntuleyici_yok), true);
-
-            Intent paylasIntent = new Intent(Intent.ACTION_SEND);
-            paylasIntent.setType("application/pdf");
-            paylasIntent.putExtra(Intent.EXTRA_STREAM, raporUri);
-            paylasIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
-            try {
-                startActivity(Intent.createChooser(paylasIntent, getString(R.string.otel_panel_rapor_paylas_baslik)));
-            } catch (ActivityNotFoundException paylasimHatasiYok) {
-                // Cihazda paylasim icin de hicbir uygulama yoksa (son derece nadir) yine
-                // COKMEDEN sadece yukaridaki "indirildi" mesaji ekranda kalir.
-            }
-        }
+        pdfDosyasiniGoruntulemeyeDene(
+                dosya,
+                getString(R.string.otel_panel_rapor_goruntuleyici_yok),
+                getString(R.string.otel_panel_rapor_paylas_baslik),
+                mesaj -> raporSonucGoster(mesaj, true));
     }
 
     private void raporSonucGoster(String mesaj, boolean basarili) {

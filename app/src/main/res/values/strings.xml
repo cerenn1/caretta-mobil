@@ -62,12 +62,18 @@
     <string name="main_puan_detay_rozet_yok">Henuz yok</string>
     <string name="main_puan_detay_siradaki_rozet_detay">%1$s icin %2$d kayit daha kaldi</string>
     <string name="main_puan_detay_ust_seviye">En ust seviyeye ulastin 🎉</string>
-    <string name="main_puan_detay_odul_etiketi">🎁 Odulun: %1$s</string>
-    <string name="main_puan_detay_siradaki_odul_etiketi">Siradaki Odul: %1$s</string>
+    <string name="main_puan_detay_odul_etiketi">🎁 %1$s</string>
     <string name="main_puan_detay_basamaklar_etiketi">Rozet Basamaklari</string>
-    <string name="main_puan_detay_basamak_satiri">%1$s %2$s (%3$d kayit) — %4$s</string>
+    <string name="main_puan_detay_basamak_satiri">%1$s %2$s (%3$d kayit)</string>
     <string name="main_puan_detay_kapat_buton">Kapat</string>
     <string name="main_puan_detay_aciklama">Puan nasil kazanilir: yuva/gozlem kaydi eklemek +10 puan, konumu haritadan secmek +5 bonus kazandirir. Otel calisanlari icin gunluk kapanis kaniti fotografi yuklemek +5 puan kazandirir. Rozetler toplam yuva kaydi sayisina gore otomatik verilir: Bronz 5, Gumus 20, Altin 50 kayit.</string>
+
+    <!-- MainActivity - puan detay alt sayfasi: Katki Sertifikasi (PDF) indirme -
+         rol/rozet seviyesi farketmeksizin HERKESE acik (GET /api/katki-sertifikasi). -->
+    <string name="main_puan_detay_sertifika_indir_buton">📄 Katki Sertifikami Indir (PDF)</string>
+    <string name="main_puan_detay_sertifika_basarili">Katki sertifikasi indirildi.</string>
+    <string name="main_puan_detay_sertifika_goruntuleyici_yok">PDF goruntuleyici bulunamadi, sertifikayi paylasabilirsiniz.</string>
+    <string name="main_puan_detay_sertifika_paylas_baslik">Katki sertifikasini paylas</string>
 
     <!-- MainActivity - yukleme/hata durumlari -->
     <string name="main_hata_baslik">Panel yuklenemedi</string>

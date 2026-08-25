@@ -124,18 +124,9 @@
             android:textSize="15sp"
             tools:text="Gumus Rozet icin 15 kayit daha kaldi" />
 
-        <TextView
-            android:id="@+id/tvDetaySiradakiOdul"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="14sp"
-            android:visibility="gone"
-            tools:text="Siradaki Odul: Partner otelde %5 indirim kodu"
-            tools:visibility="visible" />
-
-        <!-- Odul kutusu - SADECE mevcutRozetOdulu doluysa gorunur. -->
+        <!-- Odul kutusu - SADECE backend odulMesaji doluysa gorunur. Artik rozet
+             seviyesine gore SPESIFIK bir sey (yuzde/para) vaat etmiyor, TEK genel
+             bir mesaj gosteriyor. -->
         <LinearLayout
             android:id="@+id/layoutDetayOdulKutusu"
             android:layout_width="match_parent"
@@ -154,16 +145,7 @@
                 android:textColor="@color/yazi_lacivert"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                tools:text="🎁 Odulun: Partner otelde %5 indirim kodu" />
-
-            <TextView
-                android:id="@+id/tvDetayOdulTeslim"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textColor="@color/yazi_lacivert"
-                android:textSize="13sp"
-                tools:text="Bu odulu hak ettin! Bu ekranin goruntusunu otel/proje yoneticinle paylasarak talep edebilirsin." />
+                tools:text="🎁 Bu rozet seviyesinde bir odul hak ettin! Detaylar icin proje yoneticinle iletisime gec." />
 
         </LinearLayout>
 
@@ -193,7 +175,7 @@
                 android:layout_marginBottom="4dp"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp"
-                tools:text="✓ Bronz Rozet (5 kayit) — Partner otelde %5 indirim kodu" />
+                tools:text="✓ Bronz Rozet (5 kayit)" />
 
             <TextView
                 android:id="@+id/tvBasamakGumus"
@@ -202,7 +184,7 @@
                 android:layout_marginBottom="4dp"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp"
-                tools:text="• Gumus Rozet (20 kayit) — Partner otelde %10 indirim kodu" />
+                tools:text="• Gumus Rozet (20 kayit)" />
 
             <TextView
                 android:id="@+id/tvBasamakAltin"
@@ -211,7 +193,7 @@
                 android:layout_marginBottom="4dp"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp"
-                tools:text="• Altin Rozet (50 kayit) — Partner otelde ucretsiz bir gecelik konaklama" />
+                tools:text="• Altin Rozet (50 kayit)" />
 
         </LinearLayout>
 
@@ -227,6 +209,28 @@
             android:text="@string/main_puan_detay_aciklama"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
+
+        <!-- Katki Sertifikasi (PDF) - rol/rozet seviyesi FARKETMEKSIZIN, kimligi
+             dogrulanmis HERKESIN indirebildigi somut, gercekten uretilebilen bir
+             teşvik (web tarafindaki AYNI ozelligin mobil karsiligi). -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDetaySertifikaIndir"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="@string/main_puan_detay_sertifika_indir_buton" />
+
+        <TextView
+            android:id="@+id/tvDetaySertifikaSonuc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:text="Sertifika indirildi."
+            tools:visibility="visible" />
 
     </LinearLayout>
 

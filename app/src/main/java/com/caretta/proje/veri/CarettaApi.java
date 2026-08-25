@@ -76,4 +76,11 @@ public interface CarettaApi {
     @Streaming
     @GET("api/otel/{id}/uyum-raporu")
     Call<ResponseBody> uyumRaporuIndir(@Path("id") long otelId);
+
+    // Katki Sertifikasi (PDF) - rol/rozet seviyesi farketmeksizin, kimligi
+    // dogrulanmis HERKESIN kendi sertifikasini indirebildigi uc nokta. @Streaming
+    // ZORUNLU - yukaridaki uyumRaporuIndir ile AYNI nedenle (bkz. yorum orada).
+    @Streaming
+    @GET("api/katki-sertifikasi")
+    Call<ResponseBody> katkiSertifikasiIndir();
 }

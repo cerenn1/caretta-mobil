@@ -21,6 +21,7 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
+import java.io.File;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -97,6 +98,11 @@ public class MainActivity extends TemelActivity {
     // alan olarak saklanir, aksi halde "WindowLeaked" hatasi olusur.
     private BottomSheetDialog puanDetayAltSayfasi;
 
+    // Indirilen katki sertifikasi PDF'i (uygulamanin cache dizininde) - OtelPanelActivity'deki
+    // indirilenRaporDosyasi ile AYNI mantik: birden fazla kez indirilirse eskisi silinip
+    // yenisiyle degistirilir, ekran gercekten kapanirken (onDestroy + isFinishing) temizlenir.
+    private File indirilenSertifikaDosyasi;
+
     // Hizli erisim
     private MaterialButton btnYuvaKayitlarim;
     private MaterialButton btnHaritadaGoster;
@@ -152,6 +158,14 @@ public class MainActivity extends TemelActivity {
             puanDetayAltSayfasi.dismiss();
         }
         puanDetayAltSayfasi = null;
+
+        // Indirilen katki sertifikasi da ekran gercekten kapanirken silinir -
+        // OtelPanelActivity'deki uyum raporu temizligiyle AYNI mantik (bkz. oradaki
+        // isFinishing() aciklamasi).
+        if (isFinishing() && indirilenSertifikaDosyasi != null) {
+            indirilenSertifikaDosyasi.delete();
+            indirilenSertifikaDosyasi = null;
+        }
     }
 
     private void goruntuleriBagla() {
@@ -359,16 +373,18 @@ public class MainActivity extends TemelActivity {
         Chip chipDetayMevcutRozet = view.findViewById(R.id.chipDetayMevcutRozet);
         TextView tvDetayRozetYok = view.findViewById(R.id.tvDetayRozetYok);
         TextView tvDetaySiradakiRozet = view.findViewById(R.id.tvDetaySiradakiRozet);
-        TextView tvDetaySiradakiOdul = view.findViewById(R.id.tvDetaySiradakiOdul);
         View layoutDetayOdulKutusu = view.findViewById(R.id.layoutDetayOdulKutusu);
         TextView tvDetayOdul = view.findViewById(R.id.tvDetayOdul);
-        TextView tvDetayOdulTeslim = view.findViewById(R.id.tvDetayOdulTeslim);
         TextView tvBasamakBronz = view.findViewById(R.id.tvBasamakBronz);
         TextView tvBasamakGumus = view.findViewById(R.id.tvBasamakGumus);
         TextView tvBasamakAltin = view.findViewById(R.id.tvBasamakAltin);
+        MaterialButton btnDetaySertifikaIndir = view.findViewById(R.id.btnDetaySertifikaIndir);
+        TextView tvDetaySertifikaSonuc = view.findViewById(R.id.tvDetaySertifikaSonuc);
         MaterialButton btnDetayKapat = view.findViewById(R.id.btnDetayKapat);
 
         btnDetayKapat.setOnClickListener(v -> dialog.dismiss());
+        btnDetaySertifikaIndir.setOnClickListener(v ->
+                katkiSertifikasiniIndirDene(btnDetaySertifikaIndir, tvDetaySertifikaSonuc));
 
         dialog.show();
 
@@ -402,30 +418,18 @@ public class MainActivity extends TemelActivity {
                             R.string.main_puan_detay_siradaki_rozet_detay,
                             rozetMetni(sonrakiRozet),
                             kalanKayit));
-
-                    // Backend'in dondurdugu sonrakiRozetOdulu alani ONCEDEN hic gosterilmiyordu -
-                    // kullanici "kalan kayit" mesajini goruyordu ama odulun NE oldugunu bilmiyordu.
-                    String sonrakiRozetOdulu = veri.getSonrakiRozetOdulu();
-                    if (!TextUtils.isEmpty(sonrakiRozetOdulu)) {
-                        tvDetaySiradakiOdul.setVisibility(View.VISIBLE);
-                        tvDetaySiradakiOdul.setText(getString(
-                                R.string.main_puan_detay_siradaki_odul_etiketi,
-                                sonrakiRozetOdulu));
-                    } else {
-                        tvDetaySiradakiOdul.setVisibility(View.GONE);
-                    }
                 } else {
                     // sonrakiRozet null gelmisse kullanici zaten en ust seviyede (ALTIN) demektir.
                     tvDetaySiradakiRozet.setText(R.string.main_puan_detay_ust_seviye);
-                    tvDetaySiradakiOdul.setVisibility(View.GONE);
                 }
 
-                String mevcutRozetOdulu = veri.getMevcutRozetOdulu();
-                if (!TextUtils.isEmpty(mevcutRozetOdulu)) {
+                // odulMesaji artik rozet seviyesinden BAGIMSIZ, SPESIFIK bir sey (yuzde/para)
+                // vaat etmeyen TEK genel mesaj - eski mevcutRozetOdulu/sonrakiRozetOdulu/
+                // odulTeslimBilgisi alanlari KALDIRILDI.
+                String odulMesaji = veri.getOdulMesaji();
+                if (!TextUtils.isEmpty(odulMesaji)) {
                     layoutDetayOdulKutusu.setVisibility(View.VISIBLE);
-                    tvDetayOdul.setText(getString(R.string.main_puan_detay_odul_etiketi, mevcutRozetOdulu));
-                    String odulTeslimBilgisi = veri.getOdulTeslimBilgisi();
-                    tvDetayOdulTeslim.setText(odulTeslimBilgisi != null ? odulTeslimBilgisi : "");
+                    tvDetayOdul.setText(getString(R.string.main_puan_detay_odul_etiketi, odulMesaji));
                 } else {
                     layoutDetayOdulKutusu.setVisibility(View.GONE);
                 }
@@ -495,7 +499,7 @@ public class MainActivity extends TemelActivity {
         basamakSatiriniDoldur(tvAltin, "ALTIN", 50, getString(R.string.main_rozet_altin), mevcutRozet);
     }
 
-    /** Tek bir rozet basamagi satirini (isaret + ad + esik + odul) doldurur, kazanilmissa kalinlastirir. */
+    /** Tek bir rozet basamagi satirini (isaret + ad + esik) doldurur, kazanilmissa kalinlastirir. */
     private void basamakSatiriniDoldur(TextView tv, String rozetKodu, int esikKayit,
                                         String rozetAdi, String mevcutRozet) {
         String[] siralama = {"BRONZ", "GUMUS", "ALTIN"};
@@ -503,29 +507,61 @@ public class MainActivity extends TemelActivity {
         int builIndex = java.util.Arrays.asList(siralama).indexOf(rozetKodu);
         boolean kazanildiMi = mevcutIndex >= builIndex;
         String isaret = kazanildiMi ? "✓" : "•"; // check mark / bullet
-        String odul = odulMetni(rozetKodu);
-        tv.setText(getString(R.string.main_puan_detay_basamak_satiri, isaret, rozetAdi, esikKayit, odul));
+        tv.setText(getString(R.string.main_puan_detay_basamak_satiri, isaret, rozetAdi, esikKayit));
         tv.setTypeface(null, kazanildiMi ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
     }
 
     /**
-     * Rozet basamaklari referans listesi icin SABIT odul metinleri. Backend, /api/puan-detay
-     * yanitinda odul metnini SADECE mevcut/sonraki rozet icin doner - ucunu birden AYNI ANDA
-     * vermez - bu yuzden TUM basamaklari gosterebilmek icin bu metinleri burada, backend'deki
-     * Rozet.java enum sabitleriyle (oduAciklamasi) AYNI degerlerle sabit tutuyoruz. Backend'de
-     * bu aciklamalar degisirse burasi da guncellenmeli (web tarafinda da AYNI yaklasim kullanildi).
+     * "Katki Sertifikami Indir" butonuna basildiginda cagrilir - OtelPanelActivity'nin
+     * uyumRaporuIndirDene() ile BIREBIR AYNI desen (indirirken buton devre disi, sonuc
+     * mesaji, PDF'i acmayi deneme). Rol/rozet seviyesi FARKETMEKSIZIN kimligi dogrulanmis
+     * HERKES bu sertifikayi indirebilir - backend tarafinda ek bir yetki kontrolu yok.
      */
-    private String odulMetni(String rozetKodu) {
-        switch (rozetKodu) {
-            case "BRONZ":
-                return "Partner otelde %5 indirim kodu";
-            case "GUMUS":
-                return "Partner otelde %10 indirim kodu";
-            case "ALTIN":
-                return "Partner otelde ucretsiz bir gecelik konaklama";
-            default:
-                return "";
-        }
+    private void katkiSertifikasiniIndirDene(MaterialButton buton, TextView sonucView) {
+        buton.setEnabled(false);
+        sonucView.setVisibility(View.GONE);
+
+        CarettaDepo.getInstance(this).katkiSertifikasiIndir(new CarettaDepo.Sonuc<File>() {
+            @Override
+            public void basarili(File dosya) {
+                if (!ekranAktifMi()) {
+                    return;
+                }
+                buton.setEnabled(true);
+
+                // Onceden indirilmis, artik kullanilmayan bir sertifika dosyasi varsa
+                // (kullanici butona birden fazla kez bastiysa) cache'te birikmesin diye silinir.
+                if (indirilenSertifikaDosyasi != null && !indirilenSertifikaDosyasi.equals(dosya)) {
+                    indirilenSertifikaDosyasi.delete();
+                }
+                indirilenSertifikaDosyasi = dosya;
+
+                sertifikaSonucGoster(sonucView, getString(R.string.main_puan_detay_sertifika_basarili), true);
+                pdfDosyasiniGoruntulemeyeDene(
+                        dosya,
+                        getString(R.string.main_puan_detay_sertifika_goruntuleyici_yok),
+                        getString(R.string.main_puan_detay_sertifika_paylas_baslik),
+                        mesaj -> sertifikaSonucGoster(sonucView, mesaj, true));
+            }
+
+            @Override
+            public void hata(int httpKodu, String mesaj) {
+                if (!ekranAktifMi()) {
+                    return;
+                }
+                buton.setEnabled(true);
+                if (oturumGecersizseGirisEkraninaYonlendir(httpKodu)) {
+                    return;
+                }
+                sertifikaSonucGoster(sonucView, mesaj, false);
+            }
+        });
+    }
+
+    private void sertifikaSonucGoster(TextView sonucView, String mesaj, boolean basarili) {
+        sonucView.setText(mesaj);
+        sonucView.setTextColor(ContextCompat.getColor(this, basarili ? R.color.basari_yesil : R.color.hata_kirmizi));
+        sonucView.setVisibility(View.VISIBLE);
     }
 
     private void uyumDurumunuDoldur(PanelOzeti veri) {
