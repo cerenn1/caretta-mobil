@@ -124,6 +124,17 @@
             android:textSize="15sp"
             tools:text="Gumus Rozet icin 15 kayit daha kaldi" />
 
+        <TextView
+            android:id="@+id/tvDetaySiradakiOdul"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="14sp"
+            android:visibility="gone"
+            tools:text="Siradaki Odul: Partner otelde %5 indirim kodu"
+            tools:visibility="visible" />
+
         <!-- Odul kutusu - SADECE mevcutRozetOdulu doluysa gorunur. -->
         <LinearLayout
             android:id="@+id/layoutDetayOdulKutusu"
@@ -153,6 +164,54 @@
                 android:textColor="@color/yazi_lacivert"
                 android:textSize="13sp"
                 tools:text="Bu odulu hak ettin! Bu ekranin goruntusunu otel/proje yoneticinle paylasarak talep edebilirsin." />
+
+        </LinearLayout>
+
+        <!-- Rozet Basamaklari - kullanicinin ilerlemesinden BAGIMSIZ, HER ZAMAN gorunen
+             sabit bir referans listesi. Kazanilmis olanlar isaretli/kalin gosterilir. -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:letterSpacing="0.04"
+            android:text="@string/main_puan_detay_basamaklar_etiketi"
+            android:textAllCaps="true"
+            android:textColor="?attr/colorSecondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvBasamakBronz"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp"
+                tools:text="✓ Bronz Rozet (5 kayit) — Partner otelde %5 indirim kodu" />
+
+            <TextView
+                android:id="@+id/tvBasamakGumus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp"
+                tools:text="• Gumus Rozet (20 kayit) — Partner otelde %10 indirim kodu" />
+
+            <TextView
+                android:id="@+id/tvBasamakAltin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp"
+                tools:text="• Altin Rozet (50 kayit) — Partner otelde ucretsiz bir gecelik konaklama" />
 
         </LinearLayout>
 

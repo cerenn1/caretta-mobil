@@ -359,9 +359,13 @@ public class MainActivity extends TemelActivity {
         Chip chipDetayMevcutRozet = view.findViewById(R.id.chipDetayMevcutRozet);
         TextView tvDetayRozetYok = view.findViewById(R.id.tvDetayRozetYok);
         TextView tvDetaySiradakiRozet = view.findViewById(R.id.tvDetaySiradakiRozet);
+        TextView tvDetaySiradakiOdul = view.findViewById(R.id.tvDetaySiradakiOdul);
         View layoutDetayOdulKutusu = view.findViewById(R.id.layoutDetayOdulKutusu);
         TextView tvDetayOdul = view.findViewById(R.id.tvDetayOdul);
         TextView tvDetayOdulTeslim = view.findViewById(R.id.tvDetayOdulTeslim);
+        TextView tvBasamakBronz = view.findViewById(R.id.tvBasamakBronz);
+        TextView tvBasamakGumus = view.findViewById(R.id.tvBasamakGumus);
+        TextView tvBasamakAltin = view.findViewById(R.id.tvBasamakAltin);
         MaterialButton btnDetayKapat = view.findViewById(R.id.btnDetayKapat);
 
         btnDetayKapat.setOnClickListener(v -> dialog.dismiss());
@@ -398,9 +402,22 @@ public class MainActivity extends TemelActivity {
                             R.string.main_puan_detay_siradaki_rozet_detay,
                             rozetMetni(sonrakiRozet),
                             kalanKayit));
+
+                    // Backend'in dondurdugu sonrakiRozetOdulu alani ONCEDEN hic gosterilmiyordu -
+                    // kullanici "kalan kayit" mesajini goruyordu ama odulun NE oldugunu bilmiyordu.
+                    String sonrakiRozetOdulu = veri.getSonrakiRozetOdulu();
+                    if (!TextUtils.isEmpty(sonrakiRozetOdulu)) {
+                        tvDetaySiradakiOdul.setVisibility(View.VISIBLE);
+                        tvDetaySiradakiOdul.setText(getString(
+                                R.string.main_puan_detay_siradaki_odul_etiketi,
+                                sonrakiRozetOdulu));
+                    } else {
+                        tvDetaySiradakiOdul.setVisibility(View.GONE);
+                    }
                 } else {
                     // sonrakiRozet null gelmisse kullanici zaten en ust seviyede (ALTIN) demektir.
                     tvDetaySiradakiRozet.setText(R.string.main_puan_detay_ust_seviye);
+                    tvDetaySiradakiOdul.setVisibility(View.GONE);
                 }
 
                 String mevcutRozetOdulu = veri.getMevcutRozetOdulu();
@@ -412,6 +429,9 @@ public class MainActivity extends TemelActivity {
                 } else {
                     layoutDetayOdulKutusu.setVisibility(View.GONE);
                 }
+
+                rozetBasamaklariniDoldur(
+                        tvBasamakBronz, tvBasamakGumus, tvBasamakAltin, veri.getRozet());
             }
 
             @Override
@@ -461,6 +481,51 @@ public class MainActivity extends TemelActivity {
                 break;
         }
         return ContextCompat.getColor(this, renkKaynagi);
+    }
+
+    /**
+     * Kullanicinin ilerlemesinden BAGIMSIZ, HER ZAMAN gorunen sabit "Rozet Basamaklari"
+     * referans listesini doldurur - boylece henuz hic rozeti olmayan bir kullanici bile
+     * odul sisteminin tamamini (Bronz/Gumus/Altin ve karsiliklarini) tek bakista gorebilir.
+     */
+    private void rozetBasamaklariniDoldur(TextView tvBronz, TextView tvGumus, TextView tvAltin,
+                                           String mevcutRozet) {
+        basamakSatiriniDoldur(tvBronz, "BRONZ", 5, getString(R.string.main_rozet_bronz), mevcutRozet);
+        basamakSatiriniDoldur(tvGumus, "GUMUS", 20, getString(R.string.main_rozet_gumus), mevcutRozet);
+        basamakSatiriniDoldur(tvAltin, "ALTIN", 50, getString(R.string.main_rozet_altin), mevcutRozet);
+    }
+
+    /** Tek bir rozet basamagi satirini (isaret + ad + esik + odul) doldurur, kazanilmissa kalinlastirir. */
+    private void basamakSatiriniDoldur(TextView tv, String rozetKodu, int esikKayit,
+                                        String rozetAdi, String mevcutRozet) {
+        String[] siralama = {"BRONZ", "GUMUS", "ALTIN"};
+        int mevcutIndex = mevcutRozet == null ? -1 : java.util.Arrays.asList(siralama).indexOf(mevcutRozet);
+        int builIndex = java.util.Arrays.asList(siralama).indexOf(rozetKodu);
+        boolean kazanildiMi = mevcutIndex >= builIndex;
+        String isaret = kazanildiMi ? "✓" : "•"; // check mark / bullet
+        String odul = odulMetni(rozetKodu);
+        tv.setText(getString(R.string.main_puan_detay_basamak_satiri, isaret, rozetAdi, esikKayit, odul));
+        tv.setTypeface(null, kazanildiMi ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+    }
+
+    /**
+     * Rozet basamaklari referans listesi icin SABIT odul metinleri. Backend, /api/puan-detay
+     * yanitinda odul metnini SADECE mevcut/sonraki rozet icin doner - ucunu birden AYNI ANDA
+     * vermez - bu yuzden TUM basamaklari gosterebilmek icin bu metinleri burada, backend'deki
+     * Rozet.java enum sabitleriyle (oduAciklamasi) AYNI degerlerle sabit tutuyoruz. Backend'de
+     * bu aciklamalar degisirse burasi da guncellenmeli (web tarafinda da AYNI yaklasim kullanildi).
+     */
+    private String odulMetni(String rozetKodu) {
+        switch (rozetKodu) {
+            case "BRONZ":
+                return "Partner otelde %5 indirim kodu";
+            case "GUMUS":
+                return "Partner otelde %10 indirim kodu";
+            case "ALTIN":
+                return "Partner otelde ucretsiz bir gecelik konaklama";
+            default:
+                return "";
+        }
     }
 
     private void uyumDurumunuDoldur(PanelOzeti veri) {
