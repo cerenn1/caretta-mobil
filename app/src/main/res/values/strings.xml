@@ -151,6 +151,12 @@
     <string name="yuva_konum_belirleniyor">Konum belirleniyor…</string>
     <string name="yuva_konum_secili_etiket">Secili konum:</string>
     <string name="yuva_hata_konum_yok">Konum henuz belirlenemedi.</string>
+    <string name="yuva_foto_baslik">Fotograf (opsiyonel)</string>
+    <string name="yuva_foto_sec">Galeriden Sec</string>
+    <string name="yuva_foto_cek">Fotograf Cek</string>
+    <string name="yuva_secili_foto_yok">Fotograf eklenmedi</string>
+    <string name="yuva_foto_secildi">Fotograf secildi.</string>
+    <string name="yuva_foto_cekildi">Fotograf cekildi.</string>
 
     <string-array name="durum_secenekleri">
         <item>Aktif</item>

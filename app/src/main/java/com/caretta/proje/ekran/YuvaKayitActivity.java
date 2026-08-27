@@ -3,23 +3,30 @@ package com.caretta.proje.ekran;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.DatePickerDialog;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.location.Location;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -36,6 +43,7 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
 import com.google.android.gms.tasks.CancellationTokenSource;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.List;
@@ -97,6 +105,30 @@ public class YuvaKayitActivity extends TemelActivity {
 
     private Button btnHaritadaGoster;
 
+    // Fotograf (opsiyonel) - OtelPanelActivity'deki kapanis kaniti yukleme akisiyla
+    // AYNI desen (kamera/galeri secimi, FileProvider, gecici dosya temizligi).
+    private static final String DURUM_SECILI_FOTO_URI = "yuva_secili_foto_uri";
+    private static final String DURUM_AKTIF_KAMERA_DOSYA_YOLU = "yuva_aktif_kamera_dosya_yolu";
+
+    private ImageView ivOnizleme;
+    private TextView tvFotoDurum;
+    private Button btnFotoSec;
+    private Button btnFotoCek;
+
+    private Uri seciliFotografUri;
+    private File aktifKameraGeciciDosyasi;
+    private File beklenenCekimDosyasi;
+    private Uri beklenenCekimUri;
+
+    private final ActivityResultLauncher<PickVisualMediaRequest> fotoSeciciLauncher =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::fotografSecildi);
+
+    private final ActivityResultLauncher<Uri> cekimLauncher =
+            registerForActivityResult(new ActivityResultContracts.TakePicture(), this::fotografCekildi);
+
+    private final ActivityResultLauncher<String> kameraIzniLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::kameraIzinSonucuGeldi);
+
     private MapView mapViewKonumSecici;
     private TextView tvSeciliKonum;
 
@@ -144,6 +176,33 @@ public class YuvaKayitActivity extends TemelActivity {
         tvListeHata = findViewById(R.id.tvListeHata);
         tvBosListe = findViewById(R.id.tvBosListe);
         recyclerViewKayitlar = findViewById(R.id.recyclerViewKayitlar);
+
+        ivOnizleme = findViewById(R.id.ivOnizleme);
+        tvFotoDurum = findViewById(R.id.tvFotoDurum);
+        btnFotoSec = findViewById(R.id.btnFotoSec);
+        btnFotoCek = findViewById(R.id.btnFotoCek);
+        btnFotoSec.setOnClickListener(v -> fotoSeciciyiAc());
+        btnFotoCek.setOnClickListener(v -> fotoCekmeyiBaslat());
+
+        // Cihazda kamera yoksa (emulator profili/tablet) buton gizlenir - tiklaninca
+        // cokecek bir kamera Intent'i asla baslatilmaz (OtelPanelActivity ile AYNI).
+        boolean kameraVar = getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
+        if (!kameraVar) {
+            btnFotoCek.setVisibility(View.GONE);
+        }
+
+        if (savedInstanceState != null) {
+            seciliFotografUri = uriKurtar(savedInstanceState, DURUM_SECILI_FOTO_URI);
+            String kameraDosyaYolu = savedInstanceState.getString(DURUM_AKTIF_KAMERA_DOSYA_YOLU);
+            if (kameraDosyaYolu != null) {
+                aktifKameraGeciciDosyasi = new File(kameraDosyaYolu);
+            }
+            if (seciliFotografUri != null) {
+                ivOnizleme.setImageURI(seciliFotografUri);
+                ivOnizleme.setVisibility(View.VISIBLE);
+                tvFotoDurum.setText(R.string.yuva_foto_secildi);
+            }
+        }
 
         mapViewKonumSecici = findViewById(R.id.mapViewKonumSecici);
         tvSeciliKonum = findViewById(R.id.tvSeciliKonum);
@@ -349,6 +408,135 @@ public class YuvaKayitActivity extends TemelActivity {
         }, yil, ay, gun).show();
     }
 
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (seciliFotografUri != null) {
+            outState.putParcelable(DURUM_SECILI_FOTO_URI, seciliFotografUri);
+        }
+        if (aktifKameraGeciciDosyasi != null) {
+            outState.putString(DURUM_AKTIF_KAMERA_DOSYA_YOLU, aktifKameraGeciciDosyasi.getAbsolutePath());
+        }
+    }
+
+    /**
+     * Bundle.getParcelable(String) API 33'ten itibaren deprecated - OtelPanelActivity
+     * ile AYNI SDK-surumune-gore dallanma.
+     */
+    @SuppressWarnings("deprecation")
+    private static Uri uriKurtar(Bundle bundle, String anahtar) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            return bundle.getParcelable(anahtar, Uri.class);
+        }
+        return bundle.getParcelable(anahtar);
+    }
+
+    private void fotoSeciciyiAc() {
+        PickVisualMediaRequest istek = new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                .build();
+        fotoSeciciLauncher.launch(istek);
+    }
+
+    private void fotografSecildi(Uri uri) {
+        if (uri == null) {
+            return;
+        }
+
+        kameraGeciciDosyasiniTemizle();
+
+        ContentResolver contentResolver = getContentResolver();
+        String mimeTipi = contentResolver.getType(uri);
+        boolean desteklenenTip = "image/jpeg".equals(mimeTipi) || "image/png".equals(mimeTipi);
+        if (!desteklenenTip) {
+            seciliFotografUri = null;
+            ivOnizleme.setVisibility(View.GONE);
+            tvFotoDurum.setText(R.string.otel_panel_hata_mime);
+            return;
+        }
+
+        seciliFotografUri = uri;
+        ivOnizleme.setImageURI(uri);
+        ivOnizleme.setVisibility(View.VISIBLE);
+        tvFotoDurum.setText(R.string.yuva_foto_secildi);
+    }
+
+    private void fotoCekmeyiBaslat() {
+        boolean izinVerildi = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED;
+
+        if (izinVerildi) {
+            kamerayiAc();
+            return;
+        }
+
+        kameraIzniLauncher.launch(Manifest.permission.CAMERA);
+    }
+
+    private void kameraIzinSonucuGeldi(boolean izinVerildi) {
+        if (izinVerildi) {
+            kamerayiAc();
+            return;
+        }
+
+        boolean tekrarSorulabilir = ActivityCompat.shouldShowRequestPermissionRationale(
+                this, Manifest.permission.CAMERA);
+
+        tvFotoDurum.setText(tekrarSorulabilir
+                ? R.string.otel_panel_kamera_izni_reddedildi
+                : R.string.otel_panel_kamera_izni_kalici_reddedildi);
+    }
+
+    private void kamerayiAc() {
+        if (beklenenCekimDosyasi != null) {
+            beklenenCekimDosyasi.delete();
+            beklenenCekimDosyasi = null;
+        }
+
+        File dizin = new File(getCacheDir(), "yuva_fotograflari");
+        if (!dizin.exists() && !dizin.mkdirs()) {
+            tvFotoDurum.setText(R.string.otel_panel_kamera_hata);
+            return;
+        }
+
+        File dosya = new File(dizin, "yuva_" + System.currentTimeMillis() + ".jpg");
+        Uri hedefUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", dosya);
+
+        beklenenCekimDosyasi = dosya;
+        beklenenCekimUri = hedefUri;
+
+        cekimLauncher.launch(hedefUri);
+    }
+
+    private void fotografCekildi(boolean basarili) {
+        File dosya = beklenenCekimDosyasi;
+        Uri uri = beklenenCekimUri;
+        beklenenCekimDosyasi = null;
+        beklenenCekimUri = null;
+
+        if (!basarili) {
+            if (dosya != null) {
+                dosya.delete();
+            }
+            return;
+        }
+
+        kameraGeciciDosyasiniTemizle();
+        aktifKameraGeciciDosyasi = dosya;
+
+        seciliFotografUri = uri;
+        ivOnizleme.setImageURI(uri);
+        ivOnizleme.setVisibility(View.VISIBLE);
+        tvFotoDurum.setText(R.string.yuva_foto_cekildi);
+    }
+
+    private void kameraGeciciDosyasiniTemizle() {
+        if (aktifKameraGeciciDosyasi != null) {
+            aktifKameraGeciciDosyasi.delete();
+            aktifKameraGeciciDosyasi = null;
+        }
+    }
+
     private void kaydiEkleDene() {
         // Harita her zaman bir varsayilanla (Antalya) basladigi icin bu ASLA null
         // olmamalidir - yine de savunma amacli bir kontrol.
@@ -371,7 +559,7 @@ public class YuvaKayitActivity extends TemelActivity {
                 seciliEnlem, seciliBoylam, seciliTarihStr, durumKodu, notlar.isEmpty() ? null : notlar,
                 Boolean.TRUE);
 
-        CarettaDepo.getInstance(this).yuvaKaydiEkle(istek, new CarettaDepo.Sonuc<YuvaKaydi>() {
+        CarettaDepo.getInstance(this).yuvaKaydiEkle(istek, seciliFotografUri, new CarettaDepo.Sonuc<YuvaKaydi>() {
             @Override
             public void basarili(YuvaKaydi veri) {
                 if (!ekranAktifMi()) {
@@ -380,6 +568,13 @@ public class YuvaKayitActivity extends TemelActivity {
                 btnEkle.setEnabled(true);
                 progressBarEkleme.setVisibility(View.GONE);
                 etNotlar.setText("");
+                // Fotograf secimi/gecici kamera dosyasi kayit basariyla eklendikten
+                // sonra sifirlanir - bir sonraki kayit icin eski fotograf tekrar
+                // gonderilmez (OtelPanelActivity'deki ile AYNI mantik).
+                seciliFotografUri = null;
+                kameraGeciciDosyasiniTemizle();
+                ivOnizleme.setVisibility(View.GONE);
+                tvFotoDurum.setText(R.string.yuva_secili_foto_yok);
                 // Harita/isaretci SON SECILEN konumda kalir (sifirlanmaz) - ardisik yakin
                 // gozlemler icin kullanisli, web'de de boyleydi.
                 // Kayit eklendikten sonra liste otomatik yenilenir.
@@ -458,5 +653,15 @@ public class YuvaKayitActivity extends TemelActivity {
             iptalTokenKaynagi.cancel();
         }
         zamanAsimiHandler.removeCallbacksAndMessages(null);
+
+        // Ekran gercekten kapaniyorsa (donme degil) yuklenmemis kamera gecici
+        // dosyasi cache'te birikmesin diye silinir - OtelPanelActivity ile AYNI mantik.
+        if (isFinishing()) {
+            kameraGeciciDosyasiniTemizle();
+            if (beklenenCekimDosyasi != null) {
+                beklenenCekimDosyasi.delete();
+                beklenenCekimDosyasi = null;
+            }
+        }
     }
 }

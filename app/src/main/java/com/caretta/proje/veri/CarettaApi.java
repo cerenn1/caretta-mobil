@@ -22,6 +22,7 @@ import com.caretta.proje.veri.model.YuvaKaydi;
 import com.caretta.proje.veri.model.YuvaKaydiIstek;
 
 import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
@@ -57,8 +58,19 @@ public interface CarettaApi {
     @POST("api/oteller")
     Call<OtelOlusturmaCevap> otelEkle(@Body OtelIstek istek);
 
+    // Multipart: backend artik opsiyonel fotograf destegi icin form-data bekliyor
+    // (JSON DEGIL). notlar ve fotograf null olabilir - Retrofit null @Part'lari
+    // istekten atlar, backend'de bu alanlar zaten opsiyonel.
+    @Multipart
     @POST("api/yuva-kayitlari")
-    Call<YuvaKaydi> yuvaKaydiEkle(@Body YuvaKaydiIstek istek);
+    Call<YuvaKaydi> yuvaKaydiEkle(
+            @Part("latitude") RequestBody latitude,
+            @Part("longitude") RequestBody longitude,
+            @Part("tarih") RequestBody tarih,
+            @Part("durum") RequestBody durum,
+            @Part("notlar") RequestBody notlar,
+            @Part("haritadanSecildiMi") RequestBody haritadanSecildiMi,
+            @Part MultipartBody.Part fotograf);
 
     @GET("api/yuva-kayitlari")
     Call<List<YuvaKaydi>> yuvaKayitlariniGetir();

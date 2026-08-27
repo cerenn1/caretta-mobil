@@ -227,22 +227,53 @@ public class CarettaDepo {
     // Yuva kayitlari
     // ---------------------------------------------------------------------
 
-    public void yuvaKaydiEkle(YuvaKaydiIstek istek, Sonuc<YuvaKaydi> sonuc) {
-        api.yuvaKaydiEkle(istek).enqueue(new Callback<YuvaKaydi>() {
-            @Override
-            public void onResponse(Call<YuvaKaydi> call, Response<YuvaKaydi> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    sonuc.basarili(response.body());
-                } else {
-                    sonuc.hata(response.code(), hataMesajiCikar(response));
-                }
-            }
+    /**
+     * Backend artik yuva kaydini multipart/form-data olarak bekliyor (opsiyonel fotograf
+     * destegi eklendi) - JSON @Body ile CALISMAZ (415 doner). fotografUri null olabilir
+     * (fotografsiz kayit, eskisi gibi calismaya devam eder). Fotograf varsa diskten
+     * okuma islemi ana thread'i bloklamamasi icin dosyaOkumaHavuzu uzerinde yapilir.
+     */
+    public void yuvaKaydiEkle(YuvaKaydiIstek istek, Uri fotografUri, Sonuc<YuvaKaydi> sonuc) {
+        dosyaOkumaHavuzu.execute(() -> {
+            try {
+                RequestBody latitude = metinPartOlustur(String.valueOf(istek.getLatitude()));
+                RequestBody longitude = metinPartOlustur(String.valueOf(istek.getLongitude()));
+                RequestBody tarih = metinPartOlustur(istek.getTarih());
+                RequestBody durum = metinPartOlustur(istek.getDurum());
+                RequestBody notlar = istek.getNotlar() != null ? metinPartOlustur(istek.getNotlar()) : null;
+                RequestBody haritadanSecildiMi = metinPartOlustur(
+                        String.valueOf(Boolean.TRUE.equals(istek.getHaritadanSecildiMi())));
+                MultipartBody.Part fotografParcasi = fotografUri != null
+                        ? fotografPartOlustur(appContext, fotografUri)
+                        : null;
 
-            @Override
-            public void onFailure(Call<YuvaKaydi> call, Throwable t) {
-                sonuc.hata(0, AG_HATASI_MESAJI);
+                api.yuvaKaydiEkle(latitude, longitude, tarih, durum, notlar, haritadanSecildiMi, fotografParcasi)
+                        .enqueue(new Callback<YuvaKaydi>() {
+                            @Override
+                            public void onResponse(Call<YuvaKaydi> call, Response<YuvaKaydi> response) {
+                                if (response.isSuccessful() && response.body() != null) {
+                                    sonuc.basarili(response.body());
+                                } else {
+                                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(Call<YuvaKaydi> call, Throwable t) {
+                                sonuc.hata(0, AG_HATASI_MESAJI);
+                            }
+                        });
+            } catch (IOException hata) {
+                // Kapanis kaniti yuklemesindeki AYNI mantik: ham hata mesaji GOSTERILMEZ,
+                // sadece loglanir - kullaniciya sabit ve anlasilir bir mesaj gosterilir.
+                Log.w(TAG, "Yuva kaydi fotografi okunamadi", hata);
+                anaThreadHandler.post(() -> sonuc.hata(0, FOTOGRAF_OKUMA_HATASI_MESAJI));
             }
         });
+    }
+
+    private static RequestBody metinPartOlustur(String deger) {
+        return RequestBody.create(deger, MediaType.parse("text/plain"));
     }
 
     public void yuvaKayitlariniGetir(Sonuc<List<YuvaKaydi>> sonuc) {
