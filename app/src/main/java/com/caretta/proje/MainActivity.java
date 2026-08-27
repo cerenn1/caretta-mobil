@@ -49,6 +49,7 @@ import com.caretta.proje.veri.model.PuanDetay;
 public class MainActivity extends TemelActivity {
 
     private static final String ROL_OTEL_CALISANI = "OTEL_CALISANI";
+    private static final String ROL_OTEL_YONETICISI = "OTEL_YONETICISI";
 
     // Uyum orani renk esikleri - backend'deki (KapanisKanitiService) esiklerle AYNI:
     // >=90 iyi (yesil), 70-90 orta (turuncu), <70 dusuk (kirmizi).
@@ -611,9 +612,13 @@ public class MainActivity extends TemelActivity {
     }
 
     private String rolMetni(String rol) {
-        return ROL_OTEL_CALISANI.equals(rol)
-                ? getString(R.string.main_rol_otel_calisani)
-                : getString(R.string.main_rol_kullanici);
+        if (ROL_OTEL_CALISANI.equals(rol)) {
+            return getString(R.string.main_rol_otel_calisani);
+        }
+        if (ROL_OTEL_YONETICISI.equals(rol)) {
+            return getString(R.string.main_rol_otel_yoneticisi);
+        }
+        return getString(R.string.main_rol_kullanici);
     }
 
     private String durumMetni(String durumKodu) {

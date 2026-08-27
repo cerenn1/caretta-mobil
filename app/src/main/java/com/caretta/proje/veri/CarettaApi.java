@@ -3,15 +3,20 @@ package com.caretta.proje.veri;
 import java.util.List;
 
 import com.caretta.proje.veri.model.AuthCevap;
+import com.caretta.proje.veri.model.Calisan;
+import com.caretta.proje.veri.model.CalisanDurumIstek;
 import com.caretta.proje.veri.model.GirisIstek;
 import com.caretta.proje.veri.model.KapanisKanitiCevap;
 import com.caretta.proje.veri.model.KapsamAlani;
 import com.caretta.proje.veri.model.KayitIstek;
+import com.caretta.proje.veri.model.KoltukSatinAlmaCevap;
+import com.caretta.proje.veri.model.KoltukSatinAlmaIstek;
 import com.caretta.proje.veri.model.Otel;
 import com.caretta.proje.veri.model.OtelIstek;
 import com.caretta.proje.veri.model.OtelOlusturmaCevap;
 import com.caretta.proje.veri.model.PanelOzeti;
 import com.caretta.proje.veri.model.PuanDetay;
+import com.caretta.proje.veri.model.UyelikDurumu;
 import com.caretta.proje.veri.model.UyumOraniCevap;
 import com.caretta.proje.veri.model.YuvaKaydi;
 import com.caretta.proje.veri.model.YuvaKaydiIstek;
@@ -22,6 +27,7 @@ import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
 import retrofit2.http.Multipart;
+import retrofit2.http.PATCH;
 import retrofit2.http.POST;
 import retrofit2.http.Part;
 import retrofit2.http.Path;
@@ -90,4 +96,24 @@ public interface CarettaApi {
     @Streaming
     @GET("api/katki-sertifikasi")
     Call<ResponseBody> katkiSertifikasiIndir();
+
+    // ---------------------------------------------------------------------
+    // Otel Yoneticisi Paneli - uyelik/koltuk durumu, calisan listeleme/durum,
+    // koltuk satin alma. Yatay yetki kontrolu (otelId token'daki ile ayni
+    // olmali) BACKEND tarafinda zorlaniyor, istemci sadece kendi tokenDepo'sundaki
+    // otelId'yi gonderir.
+    // ---------------------------------------------------------------------
+
+    @GET("api/otel/{id}/uyelik-durumu")
+    Call<UyelikDurumu> uyelikDurumuGetir(@Path("id") long otelId);
+
+    @GET("api/otel/{id}/calisanlar")
+    Call<List<Calisan>> calisanlariGetir(@Path("id") long otelId);
+
+    @PATCH("api/otel/{id}/calisanlar/{calisanId}/durum")
+    Call<Void> calisanDurumDegistir(@Path("id") long otelId, @Path("calisanId") long calisanId,
+                                     @Body CalisanDurumIstek istek);
+
+    @POST("api/otel/{id}/koltuk-satin-alma")
+    Call<KoltukSatinAlmaCevap> koltukSatinAl(@Path("id") long otelId, @Body KoltukSatinAlmaIstek istek);
 }

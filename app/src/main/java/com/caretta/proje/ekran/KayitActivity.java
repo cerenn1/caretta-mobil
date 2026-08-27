@@ -30,9 +30,10 @@ import com.caretta.proje.veri.model.Otel;
 public class KayitActivity extends TemelActivity {
 
     // Spinner pozisyonlari res/values/strings.xml -> rol_secenekleri dizisiyle BIREBIR
-    // ayni sirada olmali: 0 = Kullanici, 1 = Otel Calisani.
-    private static final String[] ROL_KODLARI = {"KULLANICI", "OTEL_CALISANI"};
+    // ayni sirada olmali: 0 = Kullanici, 1 = Otel Calisani, 2 = Otel Yoneticisi.
+    private static final String[] ROL_KODLARI = {"KULLANICI", "OTEL_CALISANI", "OTEL_YONETICISI"};
     private static final int ROL_POZISYON_OTEL_CALISANI = 1;
+    private static final int ROL_POZISYON_OTEL_YONETICISI = 2;
 
     private EditText etEmail;
     private EditText etSifre;
@@ -72,7 +73,11 @@ public class KayitActivity extends TemelActivity {
         spinnerRol.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                grupOtel.setVisibility(position == ROL_POZISYON_OTEL_CALISANI ? View.VISIBLE : View.GONE);
+                // Otel Calisani VE Otel Yoneticisi rolleri AYNI otel secimi/davet kodu
+                // alanlarini paylasir - backend'de ikisi de otelId + otelDavetKodu bekliyor.
+                boolean otelAlanlariGoster = position == ROL_POZISYON_OTEL_CALISANI
+                        || position == ROL_POZISYON_OTEL_YONETICISI;
+                grupOtel.setVisibility(otelAlanlariGoster ? View.VISIBLE : View.GONE);
             }
 
             @Override
@@ -144,7 +149,9 @@ public class KayitActivity extends TemelActivity {
 
         Long otelId = null;
         String davetKodu = null;
-        if (rolPozisyonu == ROL_POZISYON_OTEL_CALISANI) {
+        boolean otelAlanlariGerekli = rolPozisyonu == ROL_POZISYON_OTEL_CALISANI
+                || rolPozisyonu == ROL_POZISYON_OTEL_YONETICISI;
+        if (otelAlanlariGerekli) {
             int otelPozisyonu = spinnerOtel.getSelectedItemPosition();
             if (otelPozisyonu < 0 || otelPozisyonu >= otelListesi.size()) {
                 hataGoster(getString(R.string.kayit_hata_otel_secilmedi));

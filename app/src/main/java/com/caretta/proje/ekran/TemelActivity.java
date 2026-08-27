@@ -33,6 +33,7 @@ public abstract class TemelActivity extends AppCompatActivity {
     protected TokenDepo tokenDepo;
 
     private static final String ROL_OTEL_CALISANI = "OTEL_CALISANI";
+    private static final String ROL_OTEL_YONETICISI = "OTEL_YONETICISI";
 
     // Alt sekme menu id'leri - hem menuyu kodda kurarken (menuyuOlustur) hem tiklama
     // dinleyicisinde (sekmeyeGit) AYNI sabitler kullanilir. Her ekran onCreate'inin
@@ -41,6 +42,7 @@ public abstract class TemelActivity extends AppCompatActivity {
     protected static final int SEKME_KAYITLARIM = 2;
     protected static final int SEKME_HARITA = 3;
     protected static final int SEKME_OTEL_PANELI = 4;
+    protected static final int SEKME_YONETICI_PANELI = 6;
     protected static final int SEKME_HESAP = 5;
 
     // "Hesap" bir ekran DEGIL, bir BottomSheetDialog actigi icin BottomNavigationView'da
@@ -208,6 +210,13 @@ public abstract class TemelActivity extends AppCompatActivity {
                     .setIcon(R.drawable.ic_hotel);
         }
 
+        // GUVENLIK: "Yonetici Paneli" sekmesi SADECE rol tam olarak OTEL_YONETICISI VE
+        // kullanicinin bagli oldugu bir otel varsa eklenir - digerlerinde HIC OLUSMAZ.
+        if (ROL_OTEL_YONETICISI.equals(tokenDepo.getRol()) && tokenDepo.getOtelId() != null) {
+            bottomNav.getMenu().add(0, SEKME_YONETICI_PANELI, 3, R.string.sekme_yonetici_paneli)
+                    .setIcon(R.drawable.ic_hotel);
+        }
+
         bottomNav.getMenu().add(0, SEKME_HESAP, 4, R.string.sekme_hesap)
                 .setIcon(R.drawable.ic_badge);
     }
@@ -248,6 +257,8 @@ public abstract class TemelActivity extends AppCompatActivity {
             return HaritaActivity.class;
         } else if (sekmeId == SEKME_OTEL_PANELI) {
             return OtelPanelActivity.class;
+        } else if (sekmeId == SEKME_YONETICI_PANELI) {
+            return YoneticiPanelActivity.class;
         }
         return null;
     }
@@ -280,13 +291,21 @@ public abstract class TemelActivity extends AppCompatActivity {
         String email = tokenDepo.getEmail();
         tvEmail.setText(getString(R.string.main_email_etiketi, email != null ? email : ""));
 
-        boolean otelCalisaniMi = ROL_OTEL_CALISANI.equals(tokenDepo.getRol());
-        tvRol.setText(getString(R.string.main_rol_etiketi, getString(otelCalisaniMi
-                ? R.string.main_rol_otel_calisani
-                : R.string.main_rol_kullanici)));
+        String rol = tokenDepo.getRol();
+        boolean otelCalisaniMi = ROL_OTEL_CALISANI.equals(rol);
+        boolean otelYoneticisiMi = ROL_OTEL_YONETICISI.equals(rol);
+        int rolMetniKaynagi;
+        if (otelCalisaniMi) {
+            rolMetniKaynagi = R.string.main_rol_otel_calisani;
+        } else if (otelYoneticisiMi) {
+            rolMetniKaynagi = R.string.main_rol_otel_yoneticisi;
+        } else {
+            rolMetniKaynagi = R.string.main_rol_kullanici;
+        }
+        tvRol.setText(getString(R.string.main_rol_etiketi, getString(rolMetniKaynagi)));
 
         String otelAdi = tokenDepo.getOtelAdi();
-        if (otelCalisaniMi && !TextUtils.isEmpty(otelAdi)) {
+        if ((otelCalisaniMi || otelYoneticisiMi) && !TextUtils.isEmpty(otelAdi)) {
             tvOtelAdi.setText(getString(R.string.main_otel_adi_etiketi, otelAdi));
             satirOtelAdi.setVisibility(View.VISIBLE);
         } else {

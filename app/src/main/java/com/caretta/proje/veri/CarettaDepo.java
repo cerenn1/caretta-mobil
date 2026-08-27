@@ -22,15 +22,20 @@ import java.util.concurrent.Executors;
 
 import com.caretta.proje.veri.model.ApiHata;
 import com.caretta.proje.veri.model.AuthCevap;
+import com.caretta.proje.veri.model.Calisan;
+import com.caretta.proje.veri.model.CalisanDurumIstek;
 import com.caretta.proje.veri.model.GirisIstek;
 import com.caretta.proje.veri.model.KapanisKanitiCevap;
 import com.caretta.proje.veri.model.KapsamAlani;
 import com.caretta.proje.veri.model.KayitIstek;
+import com.caretta.proje.veri.model.KoltukSatinAlmaCevap;
+import com.caretta.proje.veri.model.KoltukSatinAlmaIstek;
 import com.caretta.proje.veri.model.Otel;
 import com.caretta.proje.veri.model.OtelIstek;
 import com.caretta.proje.veri.model.OtelOlusturmaCevap;
 import com.caretta.proje.veri.model.PanelOzeti;
 import com.caretta.proje.veri.model.PuanDetay;
+import com.caretta.proje.veri.model.UyelikDurumu;
 import com.caretta.proje.veri.model.UyumOraniCevap;
 import com.caretta.proje.veri.model.YuvaKaydi;
 import com.caretta.proje.veri.model.YuvaKaydiIstek;
@@ -525,6 +530,84 @@ public class CarettaDepo {
 
         RequestBody istekGovdesi = RequestBody.create(tampon.toByteArray(), MediaType.parse(mimeTipi));
         return MultipartBody.Part.createFormData("fotograf", dosyaAdi, istekGovdesi);
+    }
+
+    // ---------------------------------------------------------------------
+    // Otel Yoneticisi Paneli - uyelik/koltuk durumu, calisan listeleme/durum,
+    // koltuk satin alma.
+    // ---------------------------------------------------------------------
+
+    public void uyelikDurumuGetir(long otelId, Sonuc<UyelikDurumu> sonuc) {
+        api.uyelikDurumuGetir(otelId).enqueue(new Callback<UyelikDurumu>() {
+            @Override
+            public void onResponse(Call<UyelikDurumu> call, Response<UyelikDurumu> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    sonuc.basarili(response.body());
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<UyelikDurumu> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    public void calisanlariGetir(long otelId, Sonuc<List<Calisan>> sonuc) {
+        api.calisanlariGetir(otelId).enqueue(new Callback<List<Calisan>>() {
+            @Override
+            public void onResponse(Call<List<Calisan>> call, Response<List<Calisan>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    sonuc.basarili(response.body());
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Calisan>> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    /** Basarili oldugunda Sonuc.basarili(null) cagirilir - backend govde donmuyor (204/200 bos). */
+    public void calisanDurumDegistir(long otelId, long calisanId, boolean aktif, Sonuc<Void> sonuc) {
+        api.calisanDurumDegistir(otelId, calisanId, new CalisanDurumIstek(aktif)).enqueue(new Callback<Void>() {
+            @Override
+            public void onResponse(Call<Void> call, Response<Void> response) {
+                if (response.isSuccessful()) {
+                    sonuc.basarili(null);
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Void> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
+    }
+
+    public void koltukSatinAl(long otelId, int koltukSayisi, Sonuc<KoltukSatinAlmaCevap> sonuc) {
+        api.koltukSatinAl(otelId, new KoltukSatinAlmaIstek(koltukSayisi)).enqueue(new Callback<KoltukSatinAlmaCevap>() {
+            @Override
+            public void onResponse(Call<KoltukSatinAlmaCevap> call, Response<KoltukSatinAlmaCevap> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    sonuc.basarili(response.body());
+                } else {
+                    sonuc.hata(response.code(), hataMesajiCikar(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<KoltukSatinAlmaCevap> call, Throwable t) {
+                sonuc.hata(0, AG_HATASI_MESAJI);
+            }
+        });
     }
 
     // ---------------------------------------------------------------------

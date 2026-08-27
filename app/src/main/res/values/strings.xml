@@ -17,6 +17,7 @@
     <string name="main_hesap_kart_etiketi">Hesabim</string>
     <string name="main_otel_adi_etiketi">Otel: %1$s</string>
     <string name="main_rol_otel_calisani">Otel Calisani</string>
+    <string name="main_rol_otel_yoneticisi">Otel Yoneticisi</string>
     <string name="main_rol_kullanici">Kullanici</string>
 
     <!-- MainActivity - uyum durumu karti -->
@@ -131,6 +132,7 @@
     <string-array name="rol_secenekleri">
         <item>Kullanici</item>
         <item>Otel Calisani</item>
+        <item>Otel Yoneticisi</item>
     </string-array>
 
     <!-- YuvaKayitActivity -->
@@ -199,5 +201,37 @@
     <string name="sekme_kayitlarim">Kayitlarim</string>
     <string name="sekme_harita">Harita</string>
     <string name="sekme_otel_paneli">Otel Paneli</string>
+    <string name="sekme_yonetici_paneli">Yonetici Paneli</string>
     <string name="sekme_hesap">Hesap</string>
+
+    <!-- YoneticiPanelActivity -->
+    <string name="yonetici_panel_baslik">Otel Yoneticisi Paneli</string>
+    <string name="yonetici_panel_hata_otel_yok">Hesabiniza bagli bir otel bulunamadi.</string>
+    <string name="yonetici_panel_uyelik_baslik">Uyelik Durumu</string>
+    <string name="yonetici_panel_koltuk_kullanim">Koltuk Kullanimi: %1$d / %2$d</string>
+    <string name="yonetici_panel_durum_etiketi">Durum: %1$s</string>
+    <string name="yonetici_panel_premium_evet">Premium</string>
+    <string name="yonetici_panel_premium_hayir">Standart</string>
+    <string name="yonetici_panel_davet_kodu_etiketi">Davet Kodu: %1$s</string>
+    <string name="yonetici_panel_davet_kodu_kopyala">Kodu Kopyala</string>
+    <string name="yonetici_panel_davet_kodu_kopyalandi">Davet kodu panoya kopyalandi.</string>
+    <string name="yonetici_panel_uyelik_hata">Uyelik durumu alinamadi.</string>
+
+    <string name="yonetici_panel_calisanlar_baslik">Calisanlar</string>
+    <string name="yonetici_panel_calisan_yok">Henuz calisan bulunmuyor.</string>
+    <string name="yonetici_panel_calisanlar_hata">Calisan listesi alinamadi.</string>
+    <string name="yonetici_panel_calisan_aktif">Aktif</string>
+    <string name="yonetici_panel_calisan_pasif">Pasif</string>
+    <string name="yonetici_panel_calisan_pasif_yap">Pasif Yap</string>
+    <string name="yonetici_panel_calisan_aktif_yap">Aktif Yap</string>
+    <string name="yonetici_panel_calisan_durum_degisti">Calisan durumu guncellendi.</string>
+    <string name="yonetici_panel_calisan_durum_hata">Calisan durumu guncellenemedi.</string>
+
+    <string name="yonetici_panel_koltuk_satin_alma_baslik">Koltuk Satin Al</string>
+    <string name="yonetici_panel_koltuk_sayisi_hint">Koltuk sayisi</string>
+    <string name="yonetici_panel_koltuk_satin_al_buton">Satin Alma Baglantisi Olustur</string>
+    <string name="yonetici_panel_koltuk_hata_gecersiz_sayi">Lutfen gecerli bir koltuk sayisi girin.</string>
+    <string name="yonetici_panel_koltuk_odeme_sayfasi_acildi">Odeme sayfasi tarayicida acildi.</string>
+    <string name="yonetici_panel_koltuk_goruntuleyici_yok">Odeme sayfasi acilamadi, tarayici bulunamadi.</string>
+    <string name="yonetici_panel_koltuk_hata">Satin alma baglantisi olusturulamadi.</string>
 </resources>
